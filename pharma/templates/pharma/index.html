@@ -1,0 +1,399 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Maa Medicine Store</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="{% static 'pharma/css/bootstrap.min.css' %}" />
+    <link
+      rel="stylesheet"
+      href="{% static 'pharma/css/bootstrap-theme.min.css' %}"
+    />
+    <link
+      rel="shortcut icon"
+      href="{% static 'pharma/css/images/favicon2.ico' %}"
+    />
+    <script
+      defer
+      src="https://use.fontawesome.com/releases/v5.2.0/js/all.js"
+      integrity="sha384-4oV5EgaV02iISL2ban6c/RmotsABqE4yZxZLcYMAdG7FAPsyHYAPpywE9PJo+Khy"
+      crossorigin="anonymous"
+    ></script>
+    <script src="{% static 'pharma/js/jquery.js' %}"></script>
+    <script src="{% static 'pharma/js/bootstrap.min.js' %}"></script>
+
+    <style>
+      body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f7fa;
+        margin: 0;
+        padding-left: 220px; /* Space for navbar */
+        color: #2c3e50;
+        transition: padding-left 0.3s ease;
+      }
+
+      /* Remove padding when navbar hides */
+      body.nav-hidden {
+        padding-left: 0;
+      }
+
+      .top-scroll {
+        background: #e74c3c;
+        color: #fff;
+        padding: 8px 0;
+        font-weight: bold;
+        text-align: center;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        z-index: 1051;
+      }
+      .top-scroll .marquee {
+        display: inline-block;
+        white-space: nowrap;
+        animation: slide-rtl 20s linear infinite;
+        padding-left: 100%;
+      }
+      @keyframes slide-rtl {
+        0% { transform: translateX(0%); }
+        100% { transform: translateX(-100%); }
+      }
+
+      /* Modern Vertical Navbar */
+      .navbar-vertical {
+        position: fixed;
+        top: 35px;
+        left: 0;
+        width: 220px;
+        height: 100%;
+        background-color: #34495e;
+        overflow-y: auto;
+        padding-top: 20px;
+        box-shadow: 2px 0 6px rgba(0,0,0,0.15);
+        transition: transform 0.3s ease;
+        z-index: 1050;
+      }
+      .navbar-vertical a.nav-link {
+        display: flex;
+        align-items: center;
+        color: #ecf0f1;
+        padding: 12px 20px;
+        font-weight: 500;
+        border-radius: 6px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+      }
+      .navbar-vertical a.nav-link:hover {
+        background-color: #1abc9c;
+        color: #fff;
+      }
+      .navbar-vertical .nav-icon {
+        margin-right: 10px;
+        font-size: 16px;
+        width: 20px;
+        text-align: center;
+      }
+      .navbar-vertical .submenu {
+        display: none;
+        flex-direction: column;
+        padding-left: 15px;
+        margin-top: 5px;
+      }
+      .navbar-vertical .submenu a {
+        padding: 8px 20px;
+        font-size: 14px;
+        color: #bdc3c7;
+      }
+      .navbar-vertical .submenu a:hover {
+        background-color: #16a085;
+        color: #fff;
+      }
+      .navbar-vertical .nav-item.active > .submenu {
+        display: flex;
+      }
+      .navbar-vertical .dropdown-toggle::after {
+        margin-left: auto;
+        transition: transform 0.3s;
+      }
+      .navbar-vertical .nav-item.active > .dropdown-toggle::after {
+        transform: rotate(90deg);
+      }
+      .navbar-right-vertical {
+        margin-top: 20px;
+        border-top: 1px solid rgba(255,255,255,0.2);
+        padding-top: 15px;
+      }
+      .navbar-right-vertical a {
+        display: block;
+        color: #ecf0f1;
+        padding: 10px 20px;
+        transition: all 0.3s;
+      }
+      .navbar-right-vertical a:hover {
+        background-color: #1abc9c;
+        color: #fff;
+      }
+
+      /* Hide navbar */
+      body.nav-hidden .navbar-vertical {
+        transform: translateX(-220px);
+      }
+
+      /* Hero Section */
+      #hero-section {
+        background: linear-gradient(135deg, #2980b9, #1abc9c);
+        color: #fff;
+        border-radius: 16px;
+        margin: 40px auto;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        text-align: center;
+        padding: 80px 25px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+      }
+
+      /* About Section */
+      #about-section h2 {
+        margin-bottom: 20px;
+        font-weight: 700;
+        color: #2c3e50;
+        position: relative;
+      }
+      #about-section h2::after {
+        content: "";
+        display: block;
+        width: 60px;
+        height: 3px;
+        background: #1abc9c;
+        margin: 10px auto 0;
+        border-radius: 2px;
+      }
+      #about-section p {
+        font-size: 16px;
+        color: #555;
+      }
+
+      /* Highlights Section */
+      #highlights-section .row {
+        margin-top: 40px;
+      }
+      #highlights-section .col-md-4 {
+        margin-bottom: 30px;
+        padding: 20px;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+      }
+      #highlights-section .col-md-4:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 8px 18px rgba(0,0,0,0.1);
+      }
+
+      /* Quote Section */
+      #quote-section {
+        padding: 50px 25px;
+        background: #ecf0f1;
+        border-radius: 12px;
+        margin-top: 50px;
+        text-align: center;
+      }
+
+      /* Footer */
+      #contact a {
+        color: #1abc9c;
+        font-size: 22px;
+        margin: 0 12px;
+        display: inline-block;
+        transition: transform 0.3s, color 0.3s, text-shadow 0.3s;
+      }
+      #contact a:hover {
+        color: #16a085;
+        transform: scale(1.4) rotate(10deg);
+        text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.3);
+        text-decoration: none;
+      }
+
+      @media (max-width: 768px) {
+        body { padding-left: 0; }
+        .navbar-vertical {
+          width: 100%;
+          height: auto;
+          position: relative;
+          transform: translateX(-100%);
+          top: 0;
+          box-shadow: none;
+        }
+      }
+    </style>
+
+    <script>
+      $(document).ready(function () {
+        // Dropdown submenu toggle
+        $('.dropdown-toggle').click(function (e) {
+          e.preventDefault();
+          $(this).parent().toggleClass('active');
+          $(this).siblings('.submenu').slideToggle(200);
+        });
+
+        // Auto-hide on scroll and adjust content
+        let lastScroll = 0;
+        $(window).scroll(function () {
+          let currentScroll = $(this).scrollTop();
+          if (currentScroll > lastScroll && currentScroll > 50) {
+            $('body').addClass('nav-hidden');
+          } else {
+            $('body').removeClass('nav-hidden');
+          }
+          lastScroll = currentScroll;
+        });
+      });
+    </script>
+  </head>
+
+  <body>
+    <div class="top-scroll" dir="rtl">
+      <div class="marquee">
+        💊 "Welcome to <strong>Medicine Store</strong> — Your Trusted Partner
+        for Quality Medicines & Health Care Solutions" 💊
+      </div>
+    </div>
+
+    <!-- Vertical Navbar -->
+    <nav class="navbar-vertical">
+      <ul class="nav flex-column">
+        <li class="nav-item">
+          <a href="/pharma/" class="nav-link">
+            <span class="nav-icon glyphicon glyphicon-home"></span> HOME
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link dropdown-toggle">
+            <span class="nav-icon fas fa-handshake"></span> Dealer Management
+          </a>
+          <div class="submenu">
+            {% if user.is_authenticated and user.role == "admin" %}
+            <a href="/pharma/dealerform/">Add Dealer Details</a>
+            {% endif %}
+            <a href="/pharma/dealertable/">View Dealer Details</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link dropdown-toggle">
+            <span class="nav-icon fas fa-pills"></span> Medicine Management
+          </a>
+          <div class="submenu">
+            <a href="/pharma/medform/">Add Medicine Details</a>
+            <a href="/pharma/medtable/">View Medicine Details</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link dropdown-toggle">
+            <span class="nav-icon fas fa-user-tie"></span> Employee Management
+          </a>
+          <div class="submenu">
+            {% if user.is_authenticated and user.role == "admin" %}
+            <a href="/pharma/empform/">Add Employee Details</a>
+            {% endif %}
+            <a href="/pharma/emptable/">View Employee Details</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link dropdown-toggle">
+            <span class="nav-icon fas fa-users"></span> Customer Management
+          </a>
+          <div class="submenu">
+            <a href="/pharma/custform/">Add Customer Details</a>
+            <a href="/pharma/custtable/">View Customer Details</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link dropdown-toggle">
+            <span class="nav-icon fas fa-shopping-basket"></span> Purchase Information
+          </a>
+          <div class="submenu">
+            <a href="/pharma/purchaseform/">New Purchase</a></br>
+            <a href="/pharma/purchasetable/">View All Purchases</a>
+          </div>
+        </li>
+
+        <div class="navbar-right-vertical">
+          {% if user.is_authenticated %}
+          <a>Welcome, {{ user.username }}!</a>
+          <a href="{% url 'logout' %}">Logout</a>
+          {% else %}
+          <a href="{% url 'login' %}">Login</a>
+          {% endif %}
+        </div>
+      </ul>
+    </nav>
+
+    <!-- Hero Section -->
+    <div id="hero-section" class="jumbotron">
+      <h1>Maa Medicine Store</h1>
+      <p>"The greatest wealth is health." – Virgil</p>
+    </div>
+
+    <!-- About Section -->
+    <div id="about-section" class="container text-center">
+      <h2>About Our Store</h2>
+      <p style="max-width: 700px; margin: 20px auto">
+        Maa Medicine Store is your trusted local pharmacy dedicated to providing
+        quality medicines and healthcare products at affordable prices. We serve
+        our community with honesty and care, ensuring customers get the right
+        products when they need them.
+      </p>
+      <p style="max-width: 700px; margin: 10px auto">
+        <strong>Location:</strong> Sadullapur Bazaar, Gaibandha <br />
+        <strong>Phone:</strong> 01717452462
+      </p>
+    </div>
+
+    <!-- Highlights Section -->
+    <div id="highlights-section" class="container text-center">
+      <h2>Key Highlights</h2>
+      <div class="row">
+        <div class="col-md-4">
+          <i class="fas fa-capsules fa-3x" style="color: #2980b9"></i>
+          <h4>Wide Range of Medicines</h4>
+          <p>We provide authentic medicines and healthcare products for your needs.</p>
+        </div>
+        <div class="col-md-4">
+          <i class="fas fa-users fa-3x" style="color: #27ae60"></i>
+          <h4>Customer Care</h4>
+          <p>Friendly service with trusted advice for our valued customers.</p>
+        </div>
+        <div class="col-md-4">
+          <i class="fas fa-shopping-cart fa-3x" style="color: #e67e22"></i>
+          <h4>Affordable Pricing</h4>
+          <p>Quality medicines and essentials at fair and competitive prices.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quote Section -->
+    <div id="quote-section" class="container-fluid text-center">
+      <h3>"Medicine cures diseases, but only doctors can cure patients." – Carl Jung</h3>
+    </div>
+
+    <!-- Footer -->
+    <footer id="contact" class="bg-light py-3 text-center fixed-bottom">
+      <div class="container">
+        <span class="footer-text">
+          <strong>Do you have any queries? Contact us via </strong></br>
+          <a href="mailto:abirha3896@gmail.com" class="mx-2" title="Email">
+            <i class="fas fa-envelope fa-lg" style="color: #d35400"></i>
+          </a>
+          <a href="https://wa.me/8801701554707" target="_blank" class="mx-2" title="WhatsApp">
+            <i class="fab fa-whatsapp fa-lg" style="color: #25d366"></i>
+          </a>
+          <div class="small">
+            &copy;<strong>All Rights Reserved.</strong>
+          </div>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>
