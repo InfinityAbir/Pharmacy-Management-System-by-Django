@@ -42,6 +42,10 @@ A Django-based web application for managing a medicine store. This project helps
    python manage.py runserver
 7. **Open your browser and go to** http://127.0.0.1:8000/
 ---
+### Admin
+user name: Abir
+password: 123
+---
 ## 👨‍💻 Author
 Developed by **Abir Hasan**  
 © 2025 All Rights Reserved  
