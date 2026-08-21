@@ -7,7 +7,7 @@ services:
     name: maa-medicine-store
     runtime: python
     plan: free
-    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate"
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py ensure_admin"
     startCommand: "gunicorn medstore.wsgi:application"
     envVars:
       - key: PYTHON_VERSION
@@ -22,3 +22,9 @@ services:
         fromDatabase:
           name: maa-medicine-db
           property: connectionString
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
