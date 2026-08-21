@@ -125,6 +125,9 @@ def empforminsert(request):
         except IntegrityError:
             messages.error(request, "❌ Staff with this ID/Email/Phone/Username already exists.")
             return render(request, "pharma/emp.html", {"add": True})
+        except (ValueError, TypeError):
+            messages.error(request, "❌ Employee ID must be a whole number.")
+            return render(request, "pharma/emp.html", {"add": True})
         return redirect('emptable')
 
     return render(request, "pharma/emp.html", {"add": True})
@@ -154,6 +157,9 @@ def empformupdate(request, foo):
         messages.success(request, "✅ Staff details updated.")
     except IntegrityError:
         return render(request, "pharma/new.html")
+    except (ValueError, TypeError):
+        messages.error(request, "❌ Employee ID must be a whole number.")
+        return redirect('empformview', foo=foo)
     return redirect('emptable')
 
 
@@ -276,6 +282,9 @@ def medforminsert(request):
 
     except IntegrityError:
         return render(request, "pharma/new.html")
+    except (ValueError, TypeError):
+        messages.error(request, "❌ Stock must be a whole number.")
+        return redirect('medform')
 
     return redirect('medtable')
 
@@ -295,6 +304,9 @@ def medformupdate(request, foo):
         messages.success(request, "✅ Medicine details updated.")
     except IntegrityError:
         return render(request, "pharma/new.html")
+    except (ValueError, TypeError):
+        messages.error(request, "❌ Stock must be a whole number.")
+        return redirect('medformview', foo=foo)
     return redirect('medtable')
 
 
@@ -333,9 +345,14 @@ def purchaseforminsert(request):
         pname = request.POST['pname']
         fname = request.POST['fname']
         lname = request.POST['lname']
-        qty = int(request.POST['qty'])
         pno = request.POST['pno']
-        price = int(request.POST['price'])
+
+        try:
+            qty = int(request.POST['qty'])
+            price = int(request.POST['price'])
+        except (ValueError, TypeError):
+            messages.error(request, "❌ Quantity and price must be whole numbers.")
+            return redirect('purchaseform')
 
         try:
             medicine = Medicine.objects.get(mname=pname)
@@ -393,9 +410,14 @@ def purchaseformupdate(request, foo):
         pname = request.POST['pname']
         fname = request.POST['fname']
         lname = request.POST['lname']
-        qty = int(request.POST['qty'])
         pno = request.POST['pno']
-        price = int(request.POST['price'])
+
+        try:
+            qty = int(request.POST['qty'])
+            price = int(request.POST['price'])
+        except (ValueError, TypeError):
+            messages.error(request, "❌ Quantity and price must be whole numbers.")
+            return redirect('purchaseformview', foo=foo)
 
         # Restore old stock first
         try:

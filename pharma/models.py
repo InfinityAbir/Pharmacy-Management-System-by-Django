@@ -41,7 +41,7 @@ class Customer(models.Model):
 
 
 class Medicine(models.Model):
-    m_id = models.IntegerField(unique=True)
+    m_id = models.CharField(max_length=30, unique=True)
     mname = models.CharField(max_length=30)
     dname = models.CharField(max_length=30)
     desc = models.CharField(max_length=100)
