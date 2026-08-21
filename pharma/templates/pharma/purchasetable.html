@@ -1,282 +1,82 @@
-{% load static %}
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+{% block title %}All Sales - Maa Medicine Store{% endblock %}
+{% block page_title %}Sales{% endblock %}
+{% block page_sub %}Every purchase recorded at the counter{% endblock %}
 
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="{% static 'pharma/css/bootstrap.min.css' %}" />
-    <link rel="stylesheet" href="{% static 'pharma/css/bootstrap-theme.min.css' %}" />
-
-    <!-- Font Awesome -->
-    <script defer src="https://use.fontawesome.com/releases/v5.2.0/js/all.js" crossorigin="anonymous"></script>
-
-    <!-- jQuery & Bootstrap JS -->
-    <script src="{% static 'pharma/js/jquery.js' %}"></script>
-    <script src="{% static 'pharma/js/bootstrap.min.js' %}"></script>
-
-    <title>All Purchase Details</title>
-
-    <style>
-      body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background: #f5f7fa;
-        margin: 0;
-        padding-left: 220px; /* Space for navbar */
-        color: #2c3e50;
-        transition: padding-left 0.3s ease;
-      }
-
-      body.nav-hidden { padding-left: 0; }
-
-      /* Vertical Navbar */
-      .navbar-vertical {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 220px;
-        height: 100%;
-        background-color: #34495e;
-        overflow-y: auto;
-        padding-top: 20px;
-        box-shadow: 2px 0 6px rgba(0,0,0,0.15);
-        transition: transform 0.3s ease;
-        z-index: 1050;
-      }
-      .navbar-vertical a.nav-link {
-        display: flex;
-        align-items: center;
-        color: #ecf0f1;
-        padding: 12px 20px;
-        font-weight: 500;
-        border-radius: 6px;
-        transition: all 0.3s ease;
-        cursor: pointer;
-      }
-      .navbar-vertical a.nav-link:hover { background-color: #1abc9c; color: #fff; }
-      .navbar-vertical .nav-icon { margin-right: 10px; font-size: 16px; width: 20px; text-align: center; }
-      .navbar-vertical .submenu { display: none; flex-direction: column; padding-left: 15px; margin-top: 5px; }
-      .navbar-vertical .submenu a { padding: 8px 20px; font-size: 14px; color: #bdc3c7; }
-      .navbar-vertical .submenu a:hover { background-color: #16a085; color: #fff; }
-      .navbar-vertical .nav-item.active > .submenu { display: flex; }
-      .navbar-vertical .dropdown-toggle::after { margin-left: auto; transition: transform 0.3s; }
-      .navbar-vertical .nav-item.active > .dropdown-toggle::after { transform: rotate(90deg); }
-      .navbar-right-vertical { margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 15px; }
-      .navbar-right-vertical a { display: block; color: #ecf0f1; padding: 10px 20px; transition: all 0.3s; }
-      .navbar-right-vertical a:hover { background-color: #1abc9c; color: #fff; }
-
-      body.nav-hidden .navbar-vertical { transform: translateX(-220px); }
-
-      /* Main Content */
-      .jumcust {
-        background: linear-gradient(135deg, #ffffff, #e3f2fd);
-        border-radius: 16px;
-        padding: 40px 25px;
-        margin: 20px auto;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.1);
-      }
-      .jumcust h2 { font-weight: 700; color: #2c3e50; margin-bottom: 25px; }
-
-      table {
-        background: #ffffff;
-        border-radius: 12px;
-        overflow: hidden;
-        width: 100%;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-      }
-      table th { background: #2980b9; color: #fff; text-align: center; }
-      table td { text-align: center; vertical-align: middle; color: #2c3e50; }
-      .table-hover tbody tr:hover { background-color: #f1f1f1; }
-      .idlink a { color: #1abc9c; font-weight: bold; text-decoration: none; transition: transform 0.3s, color 0.3s; }
-      .idlink a:hover { color: #16a085; transform: scale(1.1); text-decoration: underline; }
-
-      /* Footer */
-      #contact a {
-        color: #1abc9c;
-        font-size: 22px;
-        margin: 0 12px;
-        display: inline-block;
-        transition: transform 0.3s, color 0.3s, text-shadow 0.3s;
-      }
-      #contact a:hover { color: #16a085; transform: scale(1.4) rotate(10deg); text-shadow: 1px 1px 5px rgba(0,0,0,0.3); text-decoration: none; }
-
-      @media (max-width: 768px) {
-        body { padding-left: 0; }
-        .navbar-vertical { width: 100%; height: auto; position: relative; transform: translateX(-100%); box-shadow: none; }
-      }
-    </style>
-
-    <script>
-      $(document).ready(function() {
-        // Dropdown submenu toggle
-        $(".dropdown-toggle").click(function(e) {
-          e.preventDefault();
-          $(this).parent().toggleClass("active");
-          $(this).siblings(".submenu").slideToggle(200);
-        });
-
-        // Auto-hide on scroll
-        let lastScroll = 0;
-        $(window).scroll(function() {
-          let currentScroll = $(this).scrollTop();
-          if (currentScroll > lastScroll && currentScroll > 50) { $("body").addClass("nav-hidden"); }
-          else { $("body").removeClass("nav-hidden"); }
-          lastScroll = currentScroll;
-        });
-      });
-    </script>
-  </head>
-
-  <body>
-    {% if messages %}
-      {% for message in messages %}
-        <div class="alert alert-success alert-dismissible fade in container" role="alert" style="margin-top: 15px">
-          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
-          {{ message }}
-        </div>
-      {% endfor %}
-    {% endif %}
-
-    <!-- Vertical Navbar -->
-    <nav class="navbar-vertical">
-      <ul class="nav flex-column">
-        <li class="nav-item">
-          <a href="/pharma/" class="nav-link">
-            <span class="nav-icon glyphicon glyphicon-home"></span> HOME
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle"><span class="nav-icon fas fa-handshake"></span> Dealer Management</a>
-          <div class="submenu">
-            {% if user.is_authenticated and user.role == "admin" %}<a href="/pharma/dealerform/">Add Dealer Details</a>{% endif %}
-            <a href="/pharma/dealertable/">View Dealer Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle"><span class="nav-icon fas fa-pills"></span> Medicine Management</a>
-          <div class="submenu">
-            <a href="/pharma/medform/">Add Medicine Details</a>
-            <a href="/pharma/medtable/">View Medicine Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle"><span class="nav-icon fas fa-user-tie"></span> Employee Management</a>
-          <div class="submenu">
-            {% if user.is_authenticated and user.role == "admin" %}<a href="/pharma/empform/">Add Employee Details</a>{% endif %}
-            <a href="/pharma/emptable/">View Employee Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle"><span class="nav-icon fas fa-users"></span> Customer Management</a>
-          <div class="submenu">
-            <a href="/pharma/custform/">Add Customer Details</a>
-            <a href="/pharma/custtable/">View Customer Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle"><span class="nav-icon fas fa-shopping-basket"></span> Purchase Information</a>
-          <div class="submenu">
-            <a href="/pharma/purchaseform/">New Purchase</a></br>
-            <a href="/pharma/purchasetable/">View All Purchases</a>
-          </div>
-        </li>
-        <div class="navbar-right-vertical">
-          {% if user.is_authenticated %}
-            <a>Welcome, {{ user.username }}!</a>
-            <a href="{% url 'logout' %}">Logout</a>
-          {% else %}
-            <a href="{% url 'login' %}">Login</a>
-          {% endif %}
-        </div>
-      </ul>
-    </nav>
-
-    <!-- Main Content -->
-    <div class="container-fluid martop7">
-      <div class="jumbotron jumcust">
-        <h2>Purchase Details</h2>
-        <div class="row">
-          <div class="col-md-12">
-            <table class="table table-bordered table-hover table-striped purchases-table">
-              <thead>
-                <tr>
-                  <th>Purchase ID</th>
-                  <th>Product Name</th>
-                  <th>First Name</th>
-                  <th>Last Name</th>
-                  <th>Phone Number</th>
-                  <th class="text-right">Price</th>
-                  <th class="text-right">Quantity</th>
-                  <th class="text-right">Total</th>
-                  <th class="no-print">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for foo in purchase %}
-                  <tr id="purchase-{{ foo.id }}">
-                    <td class="idlink">
-                      {% if user.is_authenticated and user.role == "admin" %}
-                        <a href="{% url 'purchaseformview' foo.id %}">{{ foo.id }}</a>
-                      {% else %}
-                        <a href="javascript:void(0);" onclick="alert('This action is allowed only for admin');">{{ foo.id }}</a>
-                      {% endif %}
-                    </td>
-                    <td>{{ foo.pname }}</td>
-                    <td>{{ foo.fname }}</td>
-                    <td>{{ foo.lname }}</td>
-                    <td>{{ foo.phn_no }}</td>
-                    <td class="text-right">{{ foo.price }}</td>
-                    <td class="text-right">{{ foo.qty }}</td>
-                    <td class="text-right">{{ foo.total }}</td>
-                    <td class="no-print">
-                      <button class="btn btn-primary btn-sm" onclick="printPurchase('purchase-{{ foo.id }}')">
-                        <span class="glyphicon glyphicon-print"></span> Print
-                      </button>
-                    </td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+{% block content %}
+<div class="table-wrap reveal">
+  <div class="table-toolbar">
+    <div>
+      <h2>All Sales</h2>
+      <span class="count">{{ purchase|length }} record{{ purchase|length|pluralize }}</span>
     </div>
+    <a href="{% url 'purchaseform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> New Sale</a>
+  </div>
+  <div class="data-table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Medicine</th>
+          <th>First Name</th>
+          <th>Last Name</th>
+          <th>Phone Number</th>
+          <th class="text-right">Price</th>
+          <th class="text-right">Qty</th>
+          <th class="text-right">Total</th>
+          <th>Receipt</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for foo in purchase %}
+        <tr id="purchase-{{ foo.id }}">
+          <td>
+            {% if user.is_authenticated %}
+            <a href="{% url 'purchaseformview' foo.id %}"><span class="id-pill">{{ foo.id }}</span></a>
+            {% else %}
+            <span class="id-pill locked">{{ foo.id }}</span>
+            {% endif %}
+          </td>
+          <td>{{ foo.pname }}</td>
+          <td>{{ foo.fname }}</td>
+          <td>{{ foo.lname }}</td>
+          <td>{{ foo.phn_no }}</td>
+          <td class="text-right">৳{{ foo.price }}</td>
+          <td class="text-right">{{ foo.qty }}</td>
+          <td class="text-right">৳{{ foo.total }}</td>
+          <td>
+            <button class="btn btn-default btn-sm" onclick="printPurchase('purchase-{{ foo.id }}')">
+              <i class="fas fa-print"></i> Print
+            </button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="empty-row">No sales recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
 
-    <!-- Footer with icons -->
-    <footer id="contact" class="bg-light py-3 text-center fixed-bottom">
-      <div class="container">
-        <span class="footer-text">
-          <strong>Do you have any queries? Contact us via </strong></br>
-          <a href="mailto:abirha3896@gmail.com" class="mx-2" title="Email">
-            <i class="fas fa-envelope fa-lg" style="color: #d35400"></i>
-          </a>
-          <a href="https://wa.me/8801701554707" target="_blank" class="mx-2" title="WhatsApp">
-            <i class="fab fa-whatsapp fa-lg" style="color: #25d366"></i>
-          </a>
-        </span>
-      </div>
-    </footer>
+{% block extra_scripts %}
+<script>
+  function printPurchase(rowId) {
+    var row = document.getElementById(rowId);
+    var cells = row.getElementsByTagName("td");
+    var purchaseData = {
+      id: cells[0].innerText.trim(),
+      pname: cells[1].innerText.trim(),
+      fname: cells[2].innerText.trim(),
+      lname: cells[3].innerText.trim(),
+      phn: cells[4].innerText.trim(),
+      price: cells[5].innerText.trim(),
+      qty: cells[6].innerText.trim(),
+      total: cells[7].innerText.trim(),
+    };
 
-    <script>
-      function printPurchase(rowId) {
-        var row = document.getElementById(rowId);
-        var cells = row.getElementsByTagName("td");
-        var purchaseData = {
-          id: cells[0].innerText.trim(),
-          pname: cells[1].innerText.trim(),
-          fname: cells[2].innerText.trim(),
-          lname: cells[3].innerText.trim(),
-          phn: cells[4].innerText.trim(),
-          price: cells[5].innerText.trim(),
-          qty: cells[6].innerText.trim(),
-          total: cells[7].innerText.trim(),
-        };
-
-        var receipt = `
+    var receipt = `
 <html>
 <head>
   <title>Purchase Receipt</title>
@@ -293,14 +93,14 @@
 </head>
 <body>
   <div class="receipt">
-    <h1>Ma Medicine Store</h1>
+    <h1>Maa Medicine Store</h1>
     <h2>Purchase Receipt</h2>
     <p>Address: Sadullapur, Gaibandha, Bangladesh</p>
-    <p>Phone: +8801717452462 | Email: abutaher@gmail.com</p>
+    <p>Phone: +8801717452462</p>
     <table>
       <tr>
         <th>Purchase ID</th>
-        <th>Product Name</th>
+        <th>Medicine</th>
         <th>First Name</th>
         <th>Last Name</th>
         <th>Phone Number</th>
@@ -321,19 +121,18 @@
     </table>
     <div class="signature">___________________________<br>Authorized Signature</div>
     <div class="footer">
-      <p>Thank you for purchasing with <b>Ma Medicine Store</b>.</p>
+      <p>Thank you for purchasing with <b>Maa Medicine Store</b>.</p>
     </div>
   </div>
 </body>
 </html>
-        `;
+    `;
 
-        var printWindow = window.open("", "_blank", "width=800,height=600");
-        printWindow.document.open();
-        printWindow.document.write(receipt);
-        printWindow.document.close();
-        printWindow.print();
-      }
-    </script>
-  </body>
-</html>
+    var printWindow = window.open("", "_blank", "width=800,height=600");
+    printWindow.document.open();
+    printWindow.document.write(receipt);
+    printWindow.document.close();
+    printWindow.print();
+  }
+</script>
+{% endblock %}

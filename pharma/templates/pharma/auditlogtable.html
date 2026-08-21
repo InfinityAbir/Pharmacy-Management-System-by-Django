@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Log - Maa Medicine Store{% endblock %}
+{% block page_title %}Audit Log{% endblock %}
+{% block page_sub %}Most recent 500 actions across the system{% endblock %}
+
+{% block content %}
+<div class="table-wrap reveal">
+  <div class="data-table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Model</th>
+          <th>Record ID</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in logs %}
+        <tr>
+          <td>{{ entry.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ entry.user.username|default:"(deleted user)" }}</td>
+          <td>
+            {% if entry.action == "delete" %}
+            <span class="badge badge-danger">{{ entry.get_action_display }}</span>
+            {% elif entry.action == "create" %}
+            <span class="badge badge-success">{{ entry.get_action_display }}</span>
+            {% else %}
+            <span class="badge badge-warning">{{ entry.get_action_display }}</span>
+            {% endif %}
+          </td>
+          <td>{{ entry.model_name }}</td>
+          <td>{{ entry.object_id }}</td>
+          <td>{{ entry.description }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-row">No activity recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

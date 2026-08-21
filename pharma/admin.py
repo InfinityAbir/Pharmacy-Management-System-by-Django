@@ -4,6 +4,7 @@ from .models import Employee
 from .models import Customer
 from .models import Medicine
 from .models import Purchase
+from .models import AuditLog
 
 # Register your models here.
 
@@ -12,3 +13,4 @@ admin.site.register(Employee)
 admin.site.register(Customer)
 admin.site.register(Medicine)
 admin.site.register(Purchase)
+admin.site.register(AuditLog)

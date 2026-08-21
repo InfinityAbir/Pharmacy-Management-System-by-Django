@@ -1,12 +1,20 @@
-from django.http import HttpResponse
-from django.shortcuts import redirect
+from functools import wraps
 
-def allowed_roles(allowed=[]):
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseForbidden
+
+
+def role_required(*roles):
     def decorator(view_func):
-        def wrapper_func(request, *args, **kwargs):
-            if request.user.profile.role in allowed:
-                return view_func(request, *args, **kwargs)
-            else:
-                return HttpResponse("Unauthorized Access")
-        return wrapper_func
+        @wraps(view_func)
+        @login_required
+        def wrapper(request, *args, **kwargs):
+            if request.user.role not in roles:
+                return HttpResponseForbidden("Unauthorized: insufficient permissions.")
+            return view_func(request, *args, **kwargs)
+        return wrapper
     return decorator
+
+
+admin_required = role_required('admin')
+staff_or_admin_required = role_required('admin', 'staff')

@@ -1,194 +1,58 @@
-{% load static %}
-
-<!DOCTYPE html>
-<html>
-  <head>
-    <title>Login - Medicine Store</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="{% static 'pharma/css/bootstrap.min.css' %}" />
-    <link
-      rel="stylesheet"
-      href="{% static 'pharma/css/bootstrap-theme.min.css' %}"
-    />
-    <link rel="stylesheet" href="{% static 'pharma/css/style.css' %}" />
-    <link
-      rel="shortcut icon"
-      href="{% static 'pharma/css/images/favicon2.ico' %}"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
-    />
-    <script
-      type="text/javascript"
-      src="{% static 'pharma/js/jquery.js' %}"
-    ></script>
-    <script
-      type="text/javascript"
-      src="{% static 'pharma/js/bootstrap.min.js' %}"
-    ></script>
-
-    <!-- Scrolling text CSS -->
-    <style>
-      .top-scroll {
-        background: #fd0d0d;
-        color: white;
-        padding: 8px 0;
-        overflow: hidden;
-        font-weight: bold;
-        text-align: center;
-      }
-      .top-scroll .marquee {
-        display: inline-block;
-        white-space: nowrap;
-        animation: slide-rtl 20s linear infinite;
-        padding-left: 100%;
-      }
-      @keyframes slide-rtl {
-        0% {
-          transform: translateX(0%);
-        }
-        100% {
-          transform: translateX(-100%);
-        }
-      }
-      /* Footer */
-      #contact a {
-        color: #1abc9c;
-        font-size: 22px;
-        margin: 0 12px;
-        display: inline-block;
-        transition: transform 0.3s, color 0.3s, text-shadow 0.3s;
-      }
-      #contact a:hover {
-        color: #16a085;
-        transform: scale(1.4) rotate(10deg);
-        text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.3);
-        text-decoration: none;
-      }
-    </style>
-  </head>
-
-  <body>
-    <!-- Scrolling text bar -->
-    <div
-      class="top-scroll"
-      dir="rtl"
-      style="position: fixed; top: 0; left: 0; width: 100%; z-index: 1051"
-    >
-      <div class="marquee">
-        💊 "Welcome to <strong>Medicine Store</strong> — Your Trusted Partner
-        for Quality Medicines & Health Care Solutions" 💊
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Login - Maa Medicine Store</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'pharma/css/theme.css' %}" />
+  <script defer src="https://use.fontawesome.com/releases/v5.2.0/js/all.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="auth-shell">
+    <div class="auth-visual">
+      <div class="mark">💊</div>
+      <div>
+        <h1 class="reveal" style="--i:0">Run your pharmacy with confidence.</h1>
+        <p class="reveal" style="--i:1">Dealers, medicines, customers and sales — all in one place, built for Maa Medicine Store.</p>
       </div>
+      <p class="quote reveal" style="--i:2">"The greatest wealth is health." – Virgil</p>
     </div>
 
-    <!-- Navbar -->
-    <nav
-      class="navbar bg-dark border-bottom border-body navbar-inverse navbar-fixed-top"
-      data-bs-theme="dark"
-      style="margin-top: 35px"
-    >
-      <div class="container-fluid">
-        <div class="navbar-header">
-          <a href="/pharma/" class="navbar-brand">
-            <span class="glyphicon glyphicon glyphicon-home"></span>&nbsp;HOME
-          </a>
-          <button
-            type="button"
-            class="navbar-toggle"
-            data-toggle="collapse"
-            data-target="#thisnav"
-          >
-            <span class="icon-bar"></span>
-            <span class="icon-bar"></span>
-            <span class="icon-bar"></span>
-          </button>
+    <div class="auth-form-side">
+      <div class="auth-card reveal" style="--i:1">
+        <h2>Welcome back</h2>
+        <p class="lead">Sign in to your Maa Medicine Store account.</p>
+
+        {% if messages %}
+        {% for message in messages %}
+        <div class="toast {{ message.tags }}" style="position: static; margin-bottom: 16px; animation: none;">
+          {{ message }}
         </div>
-        <div class="collapse navbar-collapse" id="thisnav">
-          <ul class="nav navbar-nav navbar-right">
-            <li class="active"><a href="{% url 'login' %}">Login</a></li>
-          </ul>
-        </div>
-      </div>
-    </nav>
+        {% endfor %}
+        {% endif %}
 
-    <!-- Space so content doesn't hide under fixed navbar -->
-    <div style="margin-top: 120px"></div>
-
-    <!-- Login Form -->
-    <div class="container">
-      <div class="row justify-content-center">
-        <div class="col-md-4">
-          <div class="panel panel-default">
-            <div class="panel-heading text-center">
-              <h3 class="text-center mb-4" style="color: #1a73e8">
-                Login to Maa Medicine Store
-              </h3>
-            </div>
-            <div class="panel-body">
-              {% if messages %} {% for message in messages %}
-              <div
-                class="alert {% if message.tags %}alert-{{ message.tags }}{% else %}alert-info{% endif %}"
-              >
-                {{ message }}
-              </div>
-              {% endfor %} {% endif %}
-
-              <form method="POST" action="">
-                {% csrf_token %}
-                <div class="form-group">
-                  <label for="username">Username</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    name="username"
-                    id="username"
-                    placeholder="Enter username"
-                    required
-                  />
-                </div>
-                <div class="form-group">
-                  <label for="password">Password</label>
-                  <input
-                    type="password"
-                    class="form-control"
-                    name="password"
-                    id="password"
-                    placeholder="Enter password"
-                    required
-                  />
-                </div>
-                <button
-                  type="submit"
-                  class="btn btn-success btn-lg w-100"
-                  style="font-weight: bold; font-size: 1.1rem"
-                >
-                  Login
-                </button>
-
-                <p class="text-center">
-                  New user? <a href="{% url 'register' %}">Create an account</a>
-                </p>
-              </form>
-            </div>
+        <form method="POST" action="" class="form-grid">
+          {% csrf_token %}
+          <div class="field">
+            <label for="username">Username</label>
+            <input type="text" name="username" id="username" placeholder="Enter username" required autofocus />
           </div>
-        </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input type="password" name="password" id="password" placeholder="Enter password" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" style="padding: 12px;">
+            <i class="fas fa-sign-in-alt"></i> Login
+          </button>
+        </form>
       </div>
     </div>
+  </div>
 
-    <!-- Footer -->
-       <footer id="contact" class="bg-light py-3 text-center fixed-bottom">
-      <div class="container">
-        <span class="footer-text">
-          <strong>Do you have any queries? Contact us via </strong></br>
-          <a href="mailto:abirha3896@gmail.com" class="mx-2" title="Email">
-            <i class="fa fa-envelope fa-lg" style="color: #d35400"></i>
-          </a>
-          <a href="https://wa.me/8801701554707" target="_blank" class="mx-2" title="WhatsApp">
-           <i class="fa fa-whatsapp fa-lg" style="color: #25d366"></i>
-          </a>
-        </span>
-      </div>
-    </footer>
-  </body>
+  <script src="{% static 'pharma/js/jquery.js' %}"></script>
+  <script src="{% static 'pharma/js/theme.js' %}"></script>
+</body>
 </html>

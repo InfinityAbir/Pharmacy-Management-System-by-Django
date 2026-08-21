@@ -1,395 +1,57 @@
-{% load static %}
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>All Employee Details - Maa Medicine Store</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+{% block title %}All Staff - Maa Medicine Store{% endblock %}
+{% block page_title %}Staff{% endblock %}
+{% block page_sub %}Everyone with a login to this system{% endblock %}
 
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="{% static 'pharma/css/bootstrap.min.css' %}" />
-    <link
-      rel="stylesheet"
-      href="{% static 'pharma/css/bootstrap-theme.min.css' %}"
-    />
-    <link
-      rel="shortcut icon"
-      href="{% static 'pharma/css/images/favicon2.ico' %}"
-    />
-
-    <!-- Font Awesome -->
-    <script
-      defer
-      src="https://use.fontawesome.com/releases/v5.2.0/js/all.js"
-      crossorigin="anonymous"
-    ></script>
-
-    <script src="{% static 'pharma/js/jquery.js' %}"></script>
-    <script src="{% static 'pharma/js/bootstrap.min.js' %}"></script>
-
-    <style>
-      body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background: #f5f7fa;
-        margin: 0;
-        padding-left: 220px; /* Space for navbar */
-        color: #2c3e50;
-        transition: padding-left 0.3s ease;
-      }
-      body.nav-hidden {
-        padding-left: 0;
-      }
-
-      /* Modern Vertical Navbar */
-      .navbar-vertical {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 220px;
-        height: 100%;
-        background-color: #34495e;
-        overflow-y: auto;
-        padding-top: 20px;
-        box-shadow: 2px 0 6px rgba(0, 0, 0, 0.15);
-        transition: transform 0.3s ease;
-        z-index: 1050;
-      }
-      .navbar-vertical a.nav-link {
-        display: flex;
-        align-items: center;
-        color: #ecf0f1;
-        padding: 12px 20px;
-        font-weight: 500;
-        border-radius: 6px;
-        transition: all 0.3s ease;
-        cursor: pointer;
-      }
-      .navbar-vertical a.nav-link:hover {
-        background-color: #1abc9c;
-        color: #fff;
-      }
-      .navbar-vertical .nav-icon {
-        margin-right: 10px;
-        font-size: 16px;
-        width: 20px;
-        text-align: center;
-      }
-      .navbar-vertical .submenu {
-        display: none;
-        flex-direction: column;
-        padding-left: 15px;
-        margin-top: 5px;
-      }
-      .navbar-vertical .submenu a {
-        padding: 8px 20px;
-        font-size: 14px;
-        color: #bdc3c7;
-      }
-      .navbar-vertical .submenu a:hover {
-        background-color: #16a085;
-        color: #fff;
-      }
-      .navbar-vertical .nav-item.active > .submenu {
-        display: flex;
-      }
-      .navbar-vertical .dropdown-toggle::after {
-        margin-left: auto;
-        transition: transform 0.3s;
-      }
-      .navbar-vertical .nav-item.active > .dropdown-toggle::after {
-        transform: rotate(90deg);
-      }
-      .navbar-right-vertical {
-        margin-top: 20px;
-        border-top: 1px solid rgba(255, 255, 255, 0.2);
-        padding-top: 15px;
-      }
-      .navbar-right-vertical a {
-        display: block;
-        color: #ecf0f1;
-        padding: 10px 20px;
-        transition: all 0.3s;
-      }
-      .navbar-right-vertical a:hover {
-        background-color: #1abc9c;
-        color: #fff;
-      }
-
-      body.nav-hidden .navbar-vertical {
-        transform: translateX(-220px);
-      }
-
-      /* Main Content */
-      .container.martop7 {
-        margin-top: 30px;
-        max-width: 1200px;
-      }
-
-      /* Existing Table and Panel Styles */
-      .jumcust {
-        background: linear-gradient(135deg, #ffffff, #e3f2fd);
-        border-radius: 16px;
-        padding: 40px 25px;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-      }
-      .jumcust:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.15);
-      }
-      .jumcust h2 {
-        font-weight: 700;
-        color: #2c3e50;
-        margin-bottom: 25px;
-        letter-spacing: 1px;
-      }
-
-      table {
-        background: #fff;
-        border-radius: 12px;
-        overflow: hidden;
-        width: 100%;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        margin-bottom: 20px;
-      }
-      table th {
-        background: #2980b9;
-        color: #fff;
-        text-align: center;
-        padding: 12px;
-      }
-      table td {
-        text-align: center;
-        vertical-align: middle;
-        padding: 10px;
-        color: #2c3e50;
-      }
-      .table-hover tbody tr:hover {
-        background-color: #f1f1f1;
-      }
-      .idlink a {
-        color: #1abc9c;
-        font-weight: bold;
-        text-decoration: none;
-        transition: transform 0.3s, color 0.3s;
-      }
-      .idlink a:hover {
-        color: #16a085;
-        transform: scale(1.1);
-        text-decoration: underline;
-      }
-
-      /* Footer */
-      footer {
-        background-color: #ecf0f1;
-        padding: 12px 0;
-        text-align: center;
-        position: fixed;
-        bottom: 0;
-        width: calc(100% - 220px);
-        left: 220px;
-      }
-      footer a {
-        color: #1abc9c;
-        font-size: 22px;
-        margin: 0 12px;
-        display: inline-block;
-        transition: transform 0.3s, color 0.3s, text-shadow 0.3s;
-      }
-      footer a:hover {
-        color: #16a085;
-        transform: scale(1.4) rotate(10deg);
-        text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.3);
-        text-decoration: none;
-      }
-
-      @media (max-width: 768px) {
-        body {
-          padding-left: 0;
-        }
-        .navbar-vertical {
-          width: 100%;
-          height: auto;
-          position: relative;
-          transform: translateX(-100%);
-        }
-        footer {
-          width: 100%;
-          left: 0;
-        }
-      }
-    </style>
-
-    <script>
-      $(document).ready(function () {
-        // Dropdown submenu toggle
-        $(".dropdown-toggle").click(function (e) {
-          e.preventDefault();
-          $(this).parent().toggleClass("active");
-          $(this).siblings(".submenu").slideToggle(200);
-        });
-
-        // Auto-hide on scroll
-        let lastScroll = 0;
-        $(window).scroll(function () {
-          let currentScroll = $(this).scrollTop();
-          if (currentScroll > lastScroll && currentScroll > 50) {
-            $("body").addClass("nav-hidden");
-          } else {
-            $("body").removeClass("nav-hidden");
-          }
-          lastScroll = currentScroll;
-        });
-      });
-    </script>
-  </head>
-
-  <body>
-    <!-- Vertical Navbar -->
-    <nav class="navbar-vertical">
-      <ul class="nav flex-column">
-        <li class="nav-item">
-          <a href="/pharma/" class="nav-link">
-            <span class="nav-icon glyphicon glyphicon-home"></span> HOME
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle">
-            <span class="nav-icon fas fa-handshake"></span> Dealer Management
-          </a>
-          <div class="submenu">
-            {% if user.is_authenticated and user.role == "admin" %}
-            <a href="/pharma/dealerform/">Add Dealer Details</a>
-            {% endif %}
-            <a href="/pharma/dealertable/">View Dealer Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle">
-            <span class="nav-icon fas fa-pills"></span> Medicine Management
-          </a>
-          <div class="submenu">
-            <a href="/pharma/medform/">Add Medicine Details</a>
-            <a href="/pharma/medtable/">View Medicine Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle">
-            <span class="nav-icon fas fa-user-tie"></span> Employee Management
-          </a>
-          <div class="submenu">
-            {% if user.is_authenticated and user.role == "admin" %}
-            <a href="/pharma/empform/">Add Employee Details</a>
-            {% endif %}
-            <a href="/pharma/emptable/">View Employee Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle">
-            <span class="nav-icon fas fa-users"></span> Customer Management
-          </a>
-          <div class="submenu">
-            <a href="/pharma/custform/">Add Customer Details</a>
-            <a href="/pharma/custtable/">View Customer Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle">
-            <span class="nav-icon fas fa-shopping-basket"></span> Purchase
-            Information
-          </a>
-          <div class="submenu">
-            <a href="/pharma/purchaseform/">New Purchase</a></br>
-            <a href="/pharma/purchasetable/">View All Purchases</a>
-          </div>
-        </li>
-
-        <div class="navbar-right-vertical">
-          {% if user.is_authenticated %}
-          <a>Welcome, {{ user.username }}!</a>
-          <a href="{% url 'logout' %}">Logout</a>
-          {% else %}
-          <a href="{% url 'login' %}">Login</a>
-          {% endif %}
-        </div>
-      </ul>
-    </nav>
-
-    <!-- Main Content -->
-    <div class="container martop7">
-      <div class="jumbotron jumcust">
-        <h2>Employee Details</h2>
-        {% if messages %} {% for message in messages %}
-        <div class="alert alert-success alert-dismissible fade in" role="alert">
-          <button type="button" class="close" data-dismiss="alert">
-            &times;
-          </button>
-          {{ message }}
-        </div>
-        {% endfor %} {% endif %}
-
-        <div class="row">
-          <div class="col-md-12">
-            <table class="table table-hover table-bordered table-responsive">
-              <thead>
-                <tr>
-                  <th>Employee ID</th>
-                  <th>First Name</th>
-                  <th>Last Name</th>
-                  <th>Address</th>
-                  <th>Phone Number</th>
-                  <th>Email</th>
-                  <th>Salary</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for foo in emp %}
-                <tr>
-                  <td class="idlink">
-                    {% if user.is_authenticated and user.role == "admin" %}
-                    <a href="{% url 'empformview' foo.id %}">{{ foo.id }}</a>
-                    {% else %}
-                    <a
-                      href="javascript:void(0);"
-                      onclick="alert('This action is allowed only for admin');"
-                      >{{ foo.id }}</a
-                    >
-                    {% endif %}
-                  </td>
-                  <td>{{ foo.fname }}</td>
-                  <td>{{ foo.lname }}</td>
-                  <td>{{ foo.address }}</td>
-                  <td>{{ foo.phn_no }}</td>
-                  <td>{{ foo.email }}</td>
-                  <td>{{ foo.sal }}</td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+{% block content %}
+<div class="table-wrap reveal">
+  <div class="table-toolbar">
+    <div>
+      <h2>All Staff</h2>
+      <span class="count">{{ emp|length }} record{{ emp|length|pluralize }}</span>
     </div>
-
-    <!-- Footer -->
-    <footer id="contact" class="bg-light py-3 text-center">
-      <div class="container">
-        <span class="footer-text">
-          <strong>Do you have any queries? Contact us via </strong><br />
-          <a href="mailto:abirha3896@gmail.com" class="mx-2" title="Email">
-            <i class="fas fa-envelope fa-lg" style="color: #d35400"></i>
-          </a>
-          <a
-            href="https://wa.me/8801701554707"
-            target="_blank"
-            class="mx-2"
-            title="WhatsApp"
-          >
-            <i class="fab fa-whatsapp fa-lg" style="color: #25d366"></i>
-          </a>
-        </span>
-      </div>
-    </footer>
-  </body>
-</html>
+    <a href="{% url 'empform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Staff</a>
+  </div>
+  <div class="data-table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>First Name</th>
+          <th>Last Name</th>
+          <th>Address</th>
+          <th>Phone Number</th>
+          <th>Email</th>
+          <th class="text-right">Salary</th>
+          <th>Username</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for foo in emp %}
+        <tr>
+          <td><a href="{% url 'empformview' foo.id %}"><span class="id-pill">{{ foo.id }}</span></a></td>
+          <td>{{ foo.fname }}</td>
+          <td>{{ foo.lname }}</td>
+          <td>{{ foo.address }}</td>
+          <td>{{ foo.phn_no }}</td>
+          <td>{{ foo.email }}</td>
+          <td class="text-right">৳{{ foo.sal }}</td>
+          <td>{{ foo.user.username }}</td>
+          <td>
+            {% if foo.user.is_active %}
+            <span class="badge badge-success"><span class="badge-dot"></span>Active</span>
+            {% else %}
+            <span class="badge badge-danger"><span class="badge-dot"></span>Deactivated</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="empty-row">No staff added yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

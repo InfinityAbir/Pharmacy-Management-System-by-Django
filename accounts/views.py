@@ -1,24 +1,6 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
-from django.urls import reverse
-from .forms import RegisterForm
-
-# ---------------- Register View ----------------
-def register_view(request):
-    if request.user.is_authenticated:
-        return redirect('index')
-
-    if request.method == "POST":
-        form = RegisterForm(request.POST)
-        if form.is_valid():
-            form.save()  # handled inside the form
-            messages.success(request, "✅ Account created successfully! Please log in.")
-            return redirect('login')
-    else:
-        form = RegisterForm()
-
-    return render(request, 'accounts/register.html', {"form": form})
 
 
 # ---------------- Login View ----------------

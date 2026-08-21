@@ -23,13 +23,16 @@ urlpatterns = [
     # ✅ Added this line:
     path('medformview2/', views.medformview2, name='medformview2'),
 
-    # Employee
+    # Staff (Employee)
     path('empform/', views.empform, name="empform"),
     path('empforminsert/', views.empforminsert, name="empforminsert"),
     path('empformupdate/<int:foo>/', views.empformupdate, name="empformupdate"),
     path('empformview/<int:foo>/', views.empformview, name="empformview"),
-    path('empformdelete/<int:foo>/', views.empformdelete, name="empformdelete"),
+    path('empformtoggle/<int:foo>/', views.empformtoggle, name="empformtoggle"),
     path('emptable/', views.emptable, name='emptable'),
+
+    # Audit Log
+    path('auditlogtable/', views.auditlogtable, name='auditlogtable'),
 
     # Customer
     path('custform/', views.custform, name="custform"),

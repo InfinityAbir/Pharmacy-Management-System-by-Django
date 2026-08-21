@@ -1,7 +1,12 @@
-from .models import Dealer, Employee, Customer, Medicine, Purchase
+from django.contrib.auth import get_user_model
+from .models import Dealer, Employee, Customer, Medicine, Purchase, AuditLog
 from django.shortcuts import render, redirect
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.contrib import messages
+
+from accounts.decorators import admin_required, staff_or_admin_required
+
+User = get_user_model()
 
 
 def medformview2(request):
@@ -11,14 +16,27 @@ def medformview2(request):
 def home(request):
     if not request.user.is_authenticated:
         return redirect('login')
-    return render(request, 'pharma/index.html')
+
+    LOW_STOCK_THRESHOLD = 10
+    context = {
+        'dealer_count': Dealer.objects.count(),
+        'medicine_count': Medicine.objects.count(),
+        'customer_count': Customer.objects.count(),
+        'purchase_count': Purchase.objects.count(),
+        'low_stock_count': Medicine.objects.filter(stock__lt=LOW_STOCK_THRESHOLD).count(),
+        'low_stock_medicines': Medicine.objects.filter(stock__lt=LOW_STOCK_THRESHOLD).order_by('stock')[:5],
+        'recent_purchases': Purchase.objects.order_by('-id')[:5],
+    }
+    return render(request, 'pharma/index.html', context)
 
 
 # ---------------- Dealer ----------------
+@staff_or_admin_required
 def dealerform(request):
     return render(request, 'pharma/dealer.html', {'add': True})
 
 
+@staff_or_admin_required
 def dealerforminsert(request):
     try:
         dealer = Dealer(
@@ -28,12 +46,14 @@ def dealerforminsert(request):
             email=request.POST['email']
         )
         dealer.save()
+        AuditLog.log(request.user, 'create', 'Dealer', dealer.id, f"Added dealer '{dealer.dname}'")
         messages.success(request, "✅ New dealer added successfully.")
     except IntegrityError:
         return render(request, "pharma/new.html")
     return redirect('dealertable')
 
 
+@staff_or_admin_required
 def dealerformupdate(request, foo):
     try:
         dealer = Dealer.objects.get(pk=foo)
@@ -42,55 +62,78 @@ def dealerformupdate(request, foo):
         dealer.phn_no = request.POST['pno']
         dealer.email = request.POST['email']
         dealer.save()
+        AuditLog.log(request.user, 'update', 'Dealer', dealer.id, f"Updated dealer '{dealer.dname}'")
         messages.success(request, "✅ Dealer details updated.")
     except IntegrityError:
         return render(request, "pharma/new.html")
     return redirect('dealertable')
 
 
+@staff_or_admin_required
 def dealerformview(request, foo):
     return render(request, 'pharma/dealer.html', {'dealer': Dealer.objects.get(pk=foo)})
 
 
+@admin_required
 def dealerformdelete(request, foo):
-    Dealer.objects.get(pk=foo).delete()
+    dealer = Dealer.objects.get(pk=foo)
+    dname = dealer.dname
+    dealer.delete()
+    AuditLog.log(request.user, 'delete', 'Dealer', foo, f"Deleted dealer '{dname}'")
     messages.success(request, "✅ Dealer deleted.")
     return redirect('dealertable')
 
 
+@staff_or_admin_required
 def dealertable(request):
     return render(request, 'pharma/dealertable.html', {"dealer": Dealer.objects.all()})
 
 
-# ---------------- Employee ----------------
+# ---------------- Staff (Employee) ----------------
+@admin_required
 def empform(request):
     return render(request, 'pharma/emp.html', {'add': True})
 
 
+@admin_required
 def empforminsert(request):
     if request.method == "POST":
         try:
-            emp = Employee(
-                e_id=request.POST.get('eid'),
-                fname=request.POST.get('fname'),
-                lname=request.POST.get('lname'),
-                address=request.POST.get('address'),
-                email=request.POST.get('email'),
-                sal=request.POST.get('sal'),
-                phn_no=request.POST.get('pno')
-            )
-            emp.save()
-            messages.success(request, "✅ New employee added successfully.")
+            with transaction.atomic():
+                user = User(
+                    username=request.POST.get('username'),
+                    email=request.POST.get('email'),
+                    role='staff',
+                    is_active=True,
+                )
+                user.set_password(request.POST.get('password'))
+                user.save()
+
+                emp = Employee(
+                    user=user,
+                    e_id=request.POST.get('eid'),
+                    fname=request.POST.get('fname'),
+                    lname=request.POST.get('lname'),
+                    address=request.POST.get('address'),
+                    email=request.POST.get('email'),
+                    sal=request.POST.get('sal'),
+                    phn_no=request.POST.get('pno')
+                )
+                emp.save()
+            AuditLog.log(request.user, 'create', 'Employee', emp.id, f"Added staff '{user.username}'")
+            messages.success(request, "✅ New staff account created successfully.")
         except IntegrityError:
-            messages.error(request, "❌ Employee with this ID/Email/Phone already exists.")
-            return render(request, "pharma/empform.html", {"add": True})
+            messages.error(request, "❌ Staff with this ID/Email/Phone/Username already exists.")
+            return render(request, "pharma/emp.html", {"add": True})
         return redirect('emptable')
 
-    return render(request, "pharma/empform.html", {"add": True})
+    return render(request, "pharma/emp.html", {"add": True})
 
+
+@admin_required
 def empformupdate(request, foo):
     try:
-        emp = Employee.objects.get(pk=foo)
+        emp = Employee.objects.select_related('user').get(pk=foo)
         emp.e_id = request.POST['eid']
         emp.fname = request.POST['fname']
         emp.lname = request.POST['lname']
@@ -99,31 +142,53 @@ def empformupdate(request, foo):
         emp.email = request.POST['email']
         emp.sal = request.POST['sal']
         emp.save()
-        messages.success(request, "✅ Employee details updated.")
+
+        emp.user.username = request.POST.get('username', emp.user.username)
+        emp.user.email = emp.email
+        new_password = request.POST.get('password')
+        if new_password:
+            emp.user.set_password(new_password)
+        emp.user.save()
+
+        AuditLog.log(request.user, 'update', 'Employee', emp.id, f"Updated staff '{emp.user.username}'")
+        messages.success(request, "✅ Staff details updated.")
     except IntegrityError:
         return render(request, "pharma/new.html")
     return redirect('emptable')
 
 
+@admin_required
 def empformview(request, foo):
-    return render(request, 'pharma/emp.html', {'emp': Employee.objects.get(pk=foo)})
+    return render(request, 'pharma/emp.html', {'emp': Employee.objects.select_related('user').get(pk=foo)})
 
 
-def empformdelete(request, foo):
-    Employee.objects.get(pk=foo).delete()
-    messages.success(request, "✅ Employee deleted.")
+@admin_required
+def empformtoggle(request, foo):
+    emp = Employee.objects.select_related('user').get(pk=foo)
+    emp.user.is_active = not emp.user.is_active
+    emp.user.save()
+    AuditLog.log(
+        request.user,
+        'reactivate' if emp.user.is_active else 'deactivate',
+        'Employee', emp.id,
+        f"{'Reactivated' if emp.user.is_active else 'Deactivated'} staff '{emp.user.username}'"
+    )
+    messages.success(request, f"✅ Staff account {'reactivated' if emp.user.is_active else 'deactivated'}.")
     return redirect('emptable')
 
 
+@admin_required
 def emptable(request):
-    return render(request, 'pharma/emptable.html', {"emp": Employee.objects.all()})
+    return render(request, 'pharma/emptable.html', {"emp": Employee.objects.select_related('user').all()})
 
 
 # ---------------- Customer ----------------
+@staff_or_admin_required
 def custform(request):
     return render(request, 'pharma/cust.html', {'add': True})
 
 
+@staff_or_admin_required
 def custforminsert(request):
     try:
         cust = Customer(
@@ -134,12 +199,14 @@ def custforminsert(request):
             email=request.POST['email']
         )
         cust.save()
+        AuditLog.log(request.user, 'create', 'Customer', cust.id, f"Added customer '{cust.fname} {cust.lname}'")
         messages.success(request, "✅ New customer added successfully.")
     except IntegrityError:
         return render(request, "pharma/new.html")
     return redirect('custtable')
 
 
+@staff_or_admin_required
 def custformupdate(request, foo):
     try:
         cust = Customer.objects.get(pk=foo)
@@ -149,31 +216,42 @@ def custformupdate(request, foo):
         cust.phn_no = request.POST['pno']
         cust.email = request.POST['email']
         cust.save()
+        AuditLog.log(request.user, 'update', 'Customer', cust.id, f"Updated customer '{cust.fname} {cust.lname}'")
         messages.success(request, "✅ Customer details updated.")
     except IntegrityError:
         return render(request, "pharma/new.html")
     return redirect('custtable')
 
 
+@staff_or_admin_required
 def custformview(request, foo):
     return render(request, 'pharma/cust.html', {'cust': Customer.objects.get(pk=foo)})
 
 
+@admin_required
 def custformdelete(request, foo):
-    Customer.objects.get(pk=foo).delete()
+    cust = Customer.objects.get(pk=foo)
+    name = f"{cust.fname} {cust.lname}"
+    cust.delete()
+    AuditLog.log(request.user, 'delete', 'Customer', foo, f"Deleted customer '{name}'")
     messages.success(request, "✅ Customer deleted.")
     return redirect('custtable')
 
 
+@staff_or_admin_required
 def custtable(request):
     return render(request, 'pharma/custtable.html', {"cust": Customer.objects.all()})
 
 
 # ---------------- Medicine ----------------
+@staff_or_admin_required
 def medform(request):
     # Get all dealers for dropdown
     dealers = Dealer.objects.all()
     return render(request, 'pharma/med.html', {'add': True, 'dealers': dealers})
+
+
+@staff_or_admin_required
 def medforminsert(request):
     try:
         dealer_name = request.POST['dname']
@@ -193,6 +271,7 @@ def medforminsert(request):
             stock=request.POST['stock']
         )
         med.save()
+        AuditLog.log(request.user, 'create', 'Medicine', med.id, f"Added medicine '{med.mname}'")
         messages.success(request, "✅ New medicine added successfully.")
 
     except IntegrityError:
@@ -200,6 +279,8 @@ def medforminsert(request):
 
     return redirect('medtable')
 
+
+@staff_or_admin_required
 def medformupdate(request, foo):
     try:
         med = Medicine.objects.get(pk=foo)
@@ -210,30 +291,43 @@ def medformupdate(request, foo):
         med.price = request.POST['price']
         med.stock = request.POST['stock']
         med.save()
+        AuditLog.log(request.user, 'update', 'Medicine', med.id, f"Updated medicine '{med.mname}'")
         messages.success(request, "✅ Medicine details updated.")
     except IntegrityError:
         return render(request, "pharma/new.html")
     return redirect('medtable')
 
+
+@staff_or_admin_required
 def medformview(request, foo):
     med = Medicine.objects.get(pk=foo)
     dealers = Dealer.objects.all()  # Pass dealers for dropdown
     return render(request, 'pharma/med.html', {'med': med, 'dealers': dealers})
 
+
+@admin_required
 def medformdelete(request, foo):
-    Medicine.objects.get(pk=foo).delete()
+    med = Medicine.objects.get(pk=foo)
+    mname = med.mname
+    med.delete()
+    AuditLog.log(request.user, 'delete', 'Medicine', foo, f"Deleted medicine '{mname}'")
     messages.success(request, "✅ Medicine deleted.")
     return redirect('medtable')
 
+
+@staff_or_admin_required
 def medtable(request):
     return render(request, 'pharma/medtable.html', {"med": Medicine.objects.all()})
 
+
 # ---------------- Purchase ----------------
+@staff_or_admin_required
 def purchaseform(request):
     medicines = Medicine.objects.all()
     return render(request, 'pharma/purchase.html', {'add': True, 'medicines': medicines})
 
 
+@staff_or_admin_required
 def purchaseforminsert(request):
     if request.method == "POST":
         pname = request.POST['pname']
@@ -268,6 +362,10 @@ def purchaseforminsert(request):
             medicine.stock -= qty
             medicine.save()
 
+            AuditLog.log(
+                request.user, 'create', 'Purchase', purchase.id,
+                f"Sold {qty} x '{pname}' to {fname} {lname}"
+            )
             messages.success(request, f"✅ Purchased {qty} units of '{pname}'.")
 
             # Low stock alert threshold
@@ -282,6 +380,8 @@ def purchaseforminsert(request):
 
     return redirect('purchaseform')
 
+
+@staff_or_admin_required
 def purchaseformupdate(request, foo):
     if request.method == "POST":
         try:
@@ -328,6 +428,10 @@ def purchaseformupdate(request, foo):
             medicine.stock -= qty
             medicine.save()
 
+            AuditLog.log(
+                request.user, 'update', 'Purchase', purchase.id,
+                f"Updated purchase of '{pname}' for {fname} {lname}"
+            )
             messages.success(request, f"✅ Purchase updated successfully.")
 
             # Low stock alert threshold
@@ -343,6 +447,7 @@ def purchaseformupdate(request, foo):
     return redirect('purchaseform')
 
 
+@staff_or_admin_required
 def purchaseformview(request, foo):
     purchase = Purchase.objects.get(pk=foo)
     medicines = Medicine.objects.all()   # also send medicines for dropdown
@@ -352,6 +457,7 @@ def purchaseformview(request, foo):
     })
 
 
+@admin_required
 def purchaseformdelete(request, foo):
     try:
         purchase = Purchase.objects.get(pk=foo)
@@ -362,7 +468,9 @@ def purchaseformdelete(request, foo):
         except Medicine.DoesNotExist:
             pass
 
+        pname = purchase.pname
         purchase.delete()
+        AuditLog.log(request.user, 'delete', 'Purchase', foo, f"Deleted purchase of '{pname}'")
         messages.success(request, "✅ Purchase deleted and stock restored.")
     except Purchase.DoesNotExist:
         messages.error(request, "❌ Purchase record not found.")
@@ -370,7 +478,15 @@ def purchaseformdelete(request, foo):
     return redirect('purchasetable')
 
 
+@staff_or_admin_required
 def purchasetable(request):
     # Get all purchases ordered by ID descending (newest first)
     purchase = Purchase.objects.all().order_by('-id')
     return render(request, 'pharma/purchasetable.html', {"purchase": purchase})
+
+
+# ---------------- Audit Log ----------------
+@admin_required
+def auditlogtable(request):
+    logs = AuditLog.objects.select_related('user').all()[:500]
+    return render(request, 'pharma/auditlogtable.html', {"logs": logs})

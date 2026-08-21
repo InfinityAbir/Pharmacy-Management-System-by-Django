@@ -1,531 +1,130 @@
-{% load static %}
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>
-      {% if emp %}Update{% else %}Add{% endif %} Employee Details - Maa Medicine
-      Store
-    </title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+{% block title %}{% if emp %}Update{% else %}Add{% endif %} Staff - Maa Medicine Store{% endblock %}
+{% block page_title %}{% if emp %}Update Staff{% else %}Add Staff{% endif %}{% endblock %}
+{% block page_sub %}Staff Management{% endblock %}
 
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="{% static 'pharma/css/bootstrap.min.css' %}" />
-    <link
-      rel="stylesheet"
-      href="{% static 'pharma/css/bootstrap-theme.min.css' %}"
-    />
-    <link
-      rel="shortcut icon"
-      href="{% static 'pharma/css/images/favicon2.ico' %}"
-    />
-
-    <!-- Font Awesome -->
-    <script
-      defer
-      src="https://use.fontawesome.com/releases/v5.2.0/js/all.js"
-      crossorigin="anonymous"
-    ></script>
-
-    <style>
-      body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background: #f5f7fa;
-        margin: 0;
-        padding-left: 220px; /* space for navbar */
-        color: #2c3e50;
-        transition: padding-left 0.3s ease;
-      }
-      body.nav-hidden {
-        padding-left: 0;
-      }
-
-      /* Navbar */
-      .navbar-vertical {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 220px;
-        height: 100%;
-        background-color: #34495e;
-        overflow-y: auto;
-        padding-top: 20px;
-        box-shadow: 2px 0 6px rgba(0, 0, 0, 0.15);
-        transition: transform 0.3s ease;
-        z-index: 1050;
-      }
-      .navbar-vertical a.nav-link {
-        display: flex;
-        align-items: center;
-        color: #ecf0f1;
-        padding: 12px 20px;
-        font-weight: 500;
-        border-radius: 6px;
-        transition: all 0.3s ease;
-      }
-      .navbar-vertical a.nav-link:hover {
-        background-color: #1abc9c;
-        color: #fff;
-      }
-      .navbar-vertical .nav-icon {
-        margin-right: 10px;
-        font-size: 16px;
-        width: 20px;
-        text-align: center;
-      }
-      .navbar-vertical .submenu {
-        display: none;
-        flex-direction: column;
-        padding-left: 15px;
-        margin-top: 5px;
-      }
-      .navbar-vertical .submenu a {
-        padding: 8px 20px;
-        font-size: 14px;
-        color: #bdc3c7;
-      }
-      .navbar-vertical .submenu a:hover {
-        background-color: #16a085;
-        color: #fff;
-      }
-      .navbar-vertical .nav-item.active > .submenu {
-        display: flex;
-      }
-      .navbar-vertical .dropdown-toggle::after {
-        margin-left: auto;
-        transition: transform 0.3s;
-      }
-      .navbar-vertical .nav-item.active > .dropdown-toggle::after {
-        transform: rotate(90deg);
-      }
-      .navbar-right-vertical {
-        margin-top: 20px;
-        border-top: 1px solid rgba(255, 255, 255, 0.2);
-        padding-top: 15px;
-      }
-      .navbar-right-vertical a {
-        display: block;
-        color: #ecf0f1;
-        padding: 10px 20px;
-        transition: all 0.3s;
-      }
-      .navbar-right-vertical a:hover {
-        background-color: #1abc9c;
-        color: #fff;
-      }
-      body.nav-hidden .navbar-vertical {
-        transform: translateX(-220px);
-      }
-
-      /* Main Content */
-      .main-content {
-        margin-top: 30px;
-        max-width: 700px;
-        margin-left: auto;
-        margin-right: auto;
-        padding-bottom: 80px; /* footer spacing */
-      }
-
-      /* Form Panel */
-      .panel {
-        border-radius: 12px;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
-      }
-      .panel-heading h1 {
-        margin: 0;
-        font-size: 24px;
-        font-weight: bold;
-        text-align: center;
-      }
-      .panel-body {
-        padding: 25px;
-      }
-      .form-group input {
-        width: 100%;
-      }
-      .padtop15 {
-        margin-top: 15px;
-      }
-      .padtop5 {
-        margin-top: 5px;
-      }
-
-      /* Footer */
-      footer {
-        background-color: #ecf0f1;
-        padding: 12px 0;
-        text-align: center;
-        position: fixed;
-        bottom: 0;
-        width: calc(100% - 220px);
-        left: 220px;
-      }
-      footer a {
-        color: #1abc9c;
-        font-size: 22px;
-        margin: 0 12px;
-        display: inline-block;
-        transition: transform 0.3s, color 0.3s, text-shadow 0.3s;
-      }
-      footer a:hover {
-        color: #16a085;
-        transform: scale(1.4) rotate(10deg);
-        text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.3);
-        text-decoration: none;
-      }
-
-      @media (max-width: 768px) {
-        body {
-          padding-left: 0;
-        }
-        .navbar-vertical {
-          width: 100%;
-          height: auto;
-          position: relative;
-          transform: translateX(-100%);
-          box-shadow: none;
-        }
-        footer {
-          width: 100%;
-          left: 0;
-        }
-      }
-    </style>
-
-    <script src="{% static 'pharma/js/jquery.js' %}"></script>
-    <script src="{% static 'pharma/js/bootstrap.min.js' %}"></script>
-
-    <script>
-      $(document).ready(function () {
-        $(".dropdown-toggle").click(function (e) {
-          e.preventDefault();
-          $(this).parent().toggleClass("active");
-          $(this).siblings(".submenu").slideToggle(200);
-        });
-
-        // Auto-hide on scroll
-        let lastScroll = 0;
-        $(window).scroll(function () {
-          let currentScroll = $(this).scrollTop();
-          if (currentScroll > lastScroll && currentScroll > 50) {
-            $("body").addClass("nav-hidden");
-          } else {
-            $("body").removeClass("nav-hidden");
-          }
-          lastScroll = currentScroll;
-        });
-      });
-    </script>
-  </head>
-
-  <body>
-    <!-- Vertical Navbar -->
-    <nav class="navbar-vertical">
-      <ul class="nav flex-column">
-        <li class="nav-item">
-          <a href="/pharma/" class="nav-link"
-            ><span class="nav-icon glyphicon glyphicon-home"></span> HOME</a
-          >
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle"
-            ><span class="nav-icon fas fa-handshake"></span> Dealer
-            Management</a
-          >
-          <div class="submenu">
-            {% if user.is_authenticated and user.role == "admin" %}<a
-              href="/pharma/dealerform/"
-              >Add Dealer Details</a
-            >{% endif %}
-            <a href="/pharma/dealertable/">View Dealer Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle"
-            ><span class="nav-icon fas fa-pills"></span> Medicine Management</a
-          >
-          <div class="submenu">
-            <a href="/pharma/medform/">Add Medicine Details</a>
-            <a href="/pharma/medtable/">View Medicine Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle"
-            ><span class="nav-icon fas fa-user-tie"></span> Employee
-            Management</a
-          >
-          <div class="submenu">
-            {% if user.is_authenticated and user.role == "admin" %}<a
-              href="/pharma/empform/"
-              >Add Employee Details</a
-            >{% endif %}
-            <a href="/pharma/emptable/">View Employee Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle"
-            ><span class="nav-icon fas fa-users"></span> Customer Management</a
-          >
-          <div class="submenu">
-            <a href="/pharma/custform/">Add Customer Details</a>
-            <a href="/pharma/custtable/">View Customer Details</a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link dropdown-toggle"
-            ><span class="nav-icon fas fa-shopping-basket"></span> Purchase
-            Information</a
-          >
-          <div class="submenu">
-            <a href="/pharma/purchaseform/">New Purchase</a></br>
-            <a href="/pharma/purchasetable/">View All Purchases</a>
-          </div>
-        </li>
-        <div class="navbar-right-vertical">
-          {% if user.is_authenticated %}
-          <a>Welcome, {{ user.username }}!</a>
-          <a href="{% url 'logout' %}">Logout</a>
-          {% else %}
-          <a href="{% url 'login' %}">Login</a>
-          {% endif %}
-        </div>
-      </ul>
-    </nav>
-
-    <div class="main-content">
-      <!-- Messages -->
-      {% if messages %}{% for message in messages %}
-      <div class="alert alert-success alert-dismissible fade in" role="alert">
-        <button
-          type="button"
-          class="close"
-          data-dismiss="alert"
-          aria-label="Close"
-        >
-          <span aria-hidden="true">&times;</span>
-        </button>
-        {{ message }}
+{% block content %}
+<div class="card card-pad reveal">
+  {% if emp %}
+  <form action="/pharma/empformupdate/{{ emp.id }}/" method="post" class="form-grid">
+    {% csrf_token %}
+    <div class="form-row-2">
+      <div class="field">
+        <label for="eid">Employee ID</label>
+        <input type="number" name="eid" id="eid" value="{{ emp.e_id }}" required />
       </div>
-      {% endfor %}{% endif %}
-
-      <!-- Employee Form Panel -->
-      <div class="panel panel-default">
-        <div class="panel-heading">
-          <h1>
-            {% if emp %}Update Employee Details{% else %}Add Employee Details
-            {%endif %}
-          </h1>
-        </div>
-        <div class="panel-body">
-          {% if emp %}
-          <form action="/pharma/empformupdate/{{ emp.id }}/" method="post">
-            {% csrf_token %}
-            <div class="form-group row">
-              <label class="col-md-3">Employee ID:</label>
-              <div class="col-md-9">
-                <input
-                  type="number"
-                  class="form-control"
-                  name="eid"
-                  value="{{ emp.e_id }}"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">First Name:</label>
-              <div class="col-md-9">
-                <input
-                  type="text"
-                  class="form-control"
-                  name="fname"
-                  value="{{ emp.fname }}"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">Last Name:</label>
-              <div class="col-md-9">
-                <input
-                  type="text"
-                  class="form-control"
-                  name="lname"
-                  value="{{ emp.lname }}"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">Address:</label>
-              <div class="col-md-9">
-                <input
-                  type="text"
-                  class="form-control"
-                  name="address"
-                  value="{{ emp.address }}"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">Email:</label>
-              <div class="col-md-9">
-                <input
-                  type="email"
-                  class="form-control"
-                  name="email"
-                  value="{{ emp.email }}"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">Phone No:</label>
-              <div class="col-md-9">
-                <input
-                  type="text"
-                  class="form-control"
-                  name="pno"
-                  value="{{ emp.phn_no }}"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">Salary:</label>
-              <div class="col-md-9">
-                <input
-                  type="text"
-                  class="form-control"
-                  name="sal"
-                  value="{{ emp.sal }}"
-                  required
-                />
-              </div>
-            </div>
-            <div class="text-center padtop15">
-              <a href="/pharma/" class="btn btn-default">Cancel</a>
-              <button type="submit" class="btn btn-primary">
-                Update Record
-              </button>
-              <a
-                href="/pharma/empformdelete/{{ emp.id }}/"
-                class="btn btn-danger"
-                >Delete Record</a
-              >
-            </div>
-          </form>
-          {% else %}
-          <form action="/pharma/empforminsert/" method="post">
-            {% csrf_token %}
-            <div class="form-group row">
-              <label class="col-md-3">Employee ID:</label>
-              <div class="col-md-9">
-                <input
-                  type="number"
-                  class="form-control"
-                  name="eid"
-                  placeholder="Employee ID"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">First Name:</label>
-              <div class="col-md-9">
-                <input
-                  type="text"
-                  class="form-control"
-                  name="fname"
-                  placeholder="First Name"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">Last Name:</label>
-              <div class="col-md-9">
-                <input
-                  type="text"
-                  class="form-control"
-                  name="lname"
-                  placeholder="Last Name"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">Address:</label>
-              <div class="col-md-9">
-                <input
-                  type="text"
-                  class="form-control"
-                  name="address"
-                  placeholder="Address"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">Email:</label>
-              <div class="col-md-9">
-                <input
-                  type="email"
-                  class="form-control"
-                  name="email"
-                  placeholder="Email"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">Phone No:</label>
-              <div class="col-md-9">
-                <input
-                  type="text"
-                  class="form-control"
-                  name="pno"
-                  placeholder="Contact Number"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-md-3">Salary:</label>
-              <div class="col-md-9">
-                <input
-                  type="text"
-                  class="form-control"
-                  name="sal"
-                  placeholder="Salary"
-                  required
-                />
-              </div>
-            </div>
-            <div class="text-center padtop15">
-              <a href="/pharma/" class="btn btn-default">Cancel</a>
-              <button type="submit" class="btn btn-primary">Add Record</button>
-            </div>
-          </form>
-          {% endif %}
+      <div class="field">
+        <label>Status</label>
+        <div style="padding-top: 8px;">
+          <span class="badge {% if emp.user.is_active %}badge-success{% else %}badge-danger{% endif %}">
+            <span class="badge-dot"></span>{% if emp.user.is_active %}Active{% else %}Deactivated{% endif %}
+          </span>
         </div>
       </div>
     </div>
-
-    <!-- Footer -->
-    <footer>
-      <span class="footer-text">
-        <strong>Do you have any queries? Contact us via </strong><br />
-        <a href="mailto:abirha3896@gmail.com" title="Email"
-          ><i class="fas fa-envelope fa-lg" style="color: #d35400"></i
-        ></a>
-        <a href="https://wa.me/8801701554707" target="_blank" title="WhatsApp"
-          ><i class="fab fa-whatsapp fa-lg" style="color: #25d366"></i
-        ></a>
-      </span>
-      <div class="small">&copy; All Rights Reserved.</div>
-    </footer>
-  </body>
-</html>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="fname">First Name</label>
+        <input type="text" name="fname" id="fname" value="{{ emp.fname }}" required />
+      </div>
+      <div class="field">
+        <label for="lname">Last Name</label>
+        <input type="text" name="lname" id="lname" value="{{ emp.lname }}" required />
+      </div>
+    </div>
+    <div class="field">
+      <label for="address">Address</label>
+      <input type="text" name="address" id="address" value="{{ emp.address }}" required />
+    </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" name="email" id="email" value="{{ emp.email }}" required />
+      </div>
+      <div class="field">
+        <label for="pno">Phone No</label>
+        <input type="text" name="pno" id="pno" value="{{ emp.phn_no }}" required />
+      </div>
+    </div>
+    <div class="field">
+      <label for="sal">Salary (৳)</label>
+      <input type="text" name="sal" id="sal" value="{{ emp.sal }}" required />
+    </div>
+    <hr style="border: none; border-top: 1px solid var(--border); margin: 4px 0;">
+    <div class="form-row-2">
+      <div class="field">
+        <label for="username">Login Username</label>
+        <input type="text" name="username" id="username" value="{{ emp.user.username }}" required />
+      </div>
+      <div class="field">
+        <label for="password">New Password</label>
+        <input type="password" name="password" id="password" placeholder="Leave blank to keep current" />
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Update Record</button>
+      <a
+        href="/pharma/empformtoggle/{{ emp.id }}/"
+        class="btn {% if emp.user.is_active %}btn-danger{% else %}btn-success{% endif %}"
+      ><i class="fas {% if emp.user.is_active %}fa-user-slash{% else %}fa-user-check{% endif %}"></i> {% if emp.user.is_active %}Deactivate{% else %}Reactivate{% endif %}</a>
+      <a href="{% url 'index' %}" class="btn btn-default">Cancel</a>
+    </div>
+  </form>
+  {% else %}
+  <form action="/pharma/empforminsert/" method="post" class="form-grid">
+    {% csrf_token %}
+    <div class="form-row-2">
+      <div class="field">
+        <label for="eid">Employee ID</label>
+        <input type="number" name="eid" id="eid" placeholder="Employee ID" required />
+      </div>
+      <div class="field">
+        <label for="sal">Salary (৳)</label>
+        <input type="text" name="sal" id="sal" placeholder="Salary" required />
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="fname">First Name</label>
+        <input type="text" name="fname" id="fname" placeholder="First Name" required />
+      </div>
+      <div class="field">
+        <label for="lname">Last Name</label>
+        <input type="text" name="lname" id="lname" placeholder="Last Name" required />
+      </div>
+    </div>
+    <div class="field">
+      <label for="address">Address</label>
+      <input type="text" name="address" id="address" placeholder="Address" required />
+    </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" name="email" id="email" placeholder="Email" required />
+      </div>
+      <div class="field">
+        <label for="pno">Phone No</label>
+        <input type="text" name="pno" id="pno" placeholder="Contact Number" required />
+      </div>
+    </div>
+    <hr style="border: none; border-top: 1px solid var(--border); margin: 4px 0;">
+    <div class="form-row-2">
+      <div class="field">
+        <label for="username">Login Username</label>
+        <input type="text" name="username" id="username" placeholder="Login Username" required />
+      </div>
+      <div class="field">
+        <label for="password">Login Password</label>
+        <input type="password" name="password" id="password" placeholder="Login Password" required />
+      </div>
+    </div>
+    <div class="field hint">You'll hand these credentials to the staff member directly — no email is sent.</div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Record</button>
+      <a href="{% url 'index' %}" class="btn btn-default">Cancel</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

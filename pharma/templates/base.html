@@ -1,0 +1,150 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>{% block title %}Maa Medicine Store{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{% static 'pharma/css/bootstrap.min.css' %}" />
+  <link rel="stylesheet" href="{% static 'pharma/css/theme.css' %}" />
+  <script defer src="https://use.fontawesome.com/releases/v5.2.0/js/all.js" crossorigin="anonymous"></script>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-backdrop"></div>
+
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="mark">💊</div>
+        <div>
+          <div class="name">Maa Medicine Store</div>
+          <div class="tag">Pharmacy Management</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="{% url 'index' %}" class="nav-link {% if request.resolver_match.url_name == 'index' %}current{% endif %}">
+          <span class="nav-icon"><i class="fas fa-home"></i></span> Dashboard
+        </a>
+
+        <div class="nav-group{% if 'dealer' in request.resolver_match.url_name %} active{% endif %}">
+          <a class="nav-link {% if 'dealer' in request.resolver_match.url_name %}current{% endif %}">
+            <span class="nav-icon"><i class="fas fa-handshake"></i></span> Dealers
+            <span class="chev"><i class="fas fa-chevron-right"></i></span>
+          </a>
+          <div class="submenu">
+            {% if user.role == "admin" %}<a href="{% url 'dealerform' %}">Add Dealer</a>{% endif %}
+            <a href="{% url 'dealertable' %}">All Dealers</a>
+          </div>
+        </div>
+
+        <div class="nav-group{% if 'med' in request.resolver_match.url_name %} active{% endif %}">
+          <a class="nav-link {% if 'med' in request.resolver_match.url_name %}current{% endif %}">
+            <span class="nav-icon"><i class="fas fa-pills"></i></span> Medicines
+            <span class="chev"><i class="fas fa-chevron-right"></i></span>
+          </a>
+          <div class="submenu">
+            <a href="{% url 'medform' %}">Add Medicine</a>
+            <a href="{% url 'medtable' %}">All Medicines</a>
+          </div>
+        </div>
+
+        <div class="nav-group{% if 'cust' in request.resolver_match.url_name %} active{% endif %}">
+          <a class="nav-link {% if 'cust' in request.resolver_match.url_name %}current{% endif %}">
+            <span class="nav-icon"><i class="fas fa-users"></i></span> Customers
+            <span class="chev"><i class="fas fa-chevron-right"></i></span>
+          </a>
+          <div class="submenu">
+            <a href="{% url 'custform' %}">Add Customer</a>
+            <a href="{% url 'custtable' %}">All Customers</a>
+          </div>
+        </div>
+
+        <div class="nav-group{% if 'purchase' in request.resolver_match.url_name %} active{% endif %}">
+          <a class="nav-link {% if 'purchase' in request.resolver_match.url_name %}current{% endif %}">
+            <span class="nav-icon"><i class="fas fa-shopping-basket"></i></span> Sales
+            <span class="chev"><i class="fas fa-chevron-right"></i></span>
+          </a>
+          <div class="submenu">
+            <a href="{% url 'purchaseform' %}">New Sale</a>
+            <a href="{% url 'purchasetable' %}">All Sales</a>
+          </div>
+        </div>
+
+        {% if user.role == "admin" %}
+        <div class="nav-group{% if 'emp' in request.resolver_match.url_name or 'audit' in request.resolver_match.url_name %} active{% endif %}">
+          <a class="nav-link {% if 'emp' in request.resolver_match.url_name or 'audit' in request.resolver_match.url_name %}current{% endif %}">
+            <span class="nav-icon"><i class="fas fa-user-shield"></i></span> Staff
+            <span class="chev"><i class="fas fa-chevron-right"></i></span>
+          </a>
+          <div class="submenu">
+            <a href="{% url 'empform' %}">Add Staff</a>
+            <a href="{% url 'emptable' %}">All Staff</a>
+            <a href="{% url 'auditlogtable' %}">Audit Log</a>
+          </div>
+        </div>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        {% if user.is_authenticated %}
+        <div class="sidebar-user">
+          <div class="avatar">{{ user.username|slice:":1"|upper }}</div>
+          <div class="who">
+            <div class="name">{{ user.username }}</div>
+            <div class="role">{{ user.role }}</div>
+          </div>
+        </div>
+        <a href="{% url 'logout' %}" class="logout-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        {% else %}
+        <a href="{% url 'login' %}" class="logout-link"><i class="fas fa-sign-in-alt"></i> Login</a>
+        {% endif %}
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <button class="icon-btn sidebar-toggle" data-sidebar-toggle aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
+          <div class="page-title">
+            {% block page_title %}Dashboard{% endblock %}
+            <span class="sub">{% block page_sub %}{% endblock %}</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" data-theme-toggle aria-label="Toggle dark mode"><i class="fas fa-moon"></i></button>
+        </div>
+      </header>
+
+      <div class="content">
+        {% block content %}{% endblock %}
+      </div>
+
+      <footer class="site-footer">
+        Maa Medicine Store · Sadullapur Bazaar, Gaibandha · <a href="tel:01717452462">01717452462</a>
+      </footer>
+    </div>
+  </div>
+
+  {% if messages %}
+  <div class="toast-stack">
+    {% for message in messages %}
+    <div class="toast {{ message.tags }}">
+      <div>{{ message }}</div>
+      <span class="close">&times;</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <script src="{% static 'pharma/js/jquery.js' %}"></script>
+  <script src="{% static 'pharma/js/theme.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

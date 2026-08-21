@@ -1,19 +1,22 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script
-      defer
-      src="https://use.fontawesome.com/releases/v5.2.0/js/all.js"
-      integrity="sha384-4oV5EgaV02iISL2ban6c/RmotsABqE4yZxZLcYMAdG7FAPsyHYAPpywE9PJo+Khy"
-      crossorigin="anonymous"
-    ></script>
-    <title>Error</title>
-  </head>
-  <body>
-    <h2 style="text-align: center; background-color: lightgray">
-      User ID Already Exists, please enter a Different Value
-    </h2>
-  </body>
+<head>
+  <meta charset="utf-8" />
+  <title>Error - Maa Medicine Store</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'pharma/css/theme.css' %}" />
+  <script defer src="https://use.fontawesome.com/releases/v5.2.0/js/all.js" crossorigin="anonymous"></script>
+</head>
+<body style="display:flex; align-items:center; justify-content:center; min-height:100vh;">
+  <div class="card card-pad reveal" style="max-width: 420px; text-align: center;">
+    <div class="kpi-icon rose" style="margin: 0 auto 18px;"><i class="fas fa-exclamation-triangle"></i></div>
+    <h2 style="margin: 0 0 8px;">That value is already in use</h2>
+    <p class="text-muted">A unique field (ID, email, phone, or username) already exists. Go back and try a different value.</p>
+    <a href="javascript:history.back()" class="btn btn-primary" style="margin-top: 14px;">
+      <i class="fas fa-arrow-left"></i> Go Back
+    </a>
+  </div>
+</body>
 </html>
