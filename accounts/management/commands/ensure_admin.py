@@ -8,10 +8,11 @@ User = get_user_model()
 
 class Command(BaseCommand):
     help = (
-        "Idempotently creates the one admin superuser from "
+        "Creates (or syncs) the one admin superuser from "
         "DJANGO_SUPERUSER_USERNAME / DJANGO_SUPERUSER_EMAIL / DJANGO_SUPERUSER_PASSWORD "
-        "environment variables. Safe to run on every deploy — a no-op once the "
-        "account already exists."
+        "environment variables. Safe to run on every deploy — always resets the "
+        "password/email to match the current env vars, so editing them and "
+        "redeploying is enough to change credentials."
     )
 
     def handle(self, *args, **options):
@@ -23,9 +24,15 @@ class Command(BaseCommand):
             self.stdout.write("ensure_admin: DJANGO_SUPERUSER_USERNAME/PASSWORD not set, skipping.")
             return
 
-        if User.objects.filter(username=username).exists():
-            self.stdout.write(f"ensure_admin: '{username}' already exists, skipping.")
-            return
+        user, created = User.objects.get_or_create(
+            username=username,
+            defaults={"email": email, "is_staff": True, "is_superuser": True},
+        )
+        user.email = email
+        user.is_staff = True
+        user.is_superuser = True
+        user.is_active = True
+        user.set_password(password)
+        user.save()
 
-        User.objects.create_superuser(username=username, email=email, password=password)
-        self.stdout.write(f"ensure_admin: created superuser '{username}'.")
+        self.stdout.write(f"ensure_admin: {'created' if created else 'synced'} superuser '{username}'.")
