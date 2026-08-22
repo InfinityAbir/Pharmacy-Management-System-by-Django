@@ -624,7 +624,7 @@ def stockintable(request):
 @staff_or_admin_required
 def purchaseform(request):
     medicines = Medicine.objects.all()
-    medicines_data = [{'name': m.mname, 'price': m.price, 'rx': m.prescription_required} for m in medicines]
+    medicines_data = [{'name': m.mname, 'price': m.price, 'rx': m.prescription_required, 'stock': m.stock} for m in medicines]
     return render(request, 'pharma/purchase.html', {'add': True, 'medicines': medicines, 'medicines_data': medicines_data})
 
 
@@ -801,7 +801,7 @@ def purchaseformupdate(request, foo):
 def purchaseformview(request, foo):
     purchase = Purchase.objects.get(pk=foo)
     medicines = Medicine.objects.all()
-    medicines_data = [{'name': m.mname, 'price': m.price, 'rx': m.prescription_required} for m in medicines]
+    medicines_data = [{'name': m.mname, 'price': m.price, 'rx': m.prescription_required, 'stock': m.stock} for m in medicines]
     return render(request, 'pharma/purchase.html', {
         'purchase': purchase,
         'medicines': medicines,

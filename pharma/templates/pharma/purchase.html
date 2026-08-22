@@ -11,7 +11,7 @@
     {% csrf_token %}
     <div class="field">
       <label for="productName">Medicine</label>
-      <input type="text" name="pname" id="productName" list="medicineOptions" value="{{ purchase.pname }}" placeholder="Type to search medicine..." required autocomplete="off" />
+      <input type="text" name="pname" id="productName" list="medicineOptions" value="{{ purchase.pname }}" placeholder="Type to search medicine..." required autocomplete="off" data-original-name="{{ purchase.pname }}" data-original-qty="{{ purchase.qty }}" />
       <datalist id="medicineOptions">
         {% for med in medicines %}
         <option value="{{ med.mname }}">{% if med.prescription_required %} (Rx){% endif %}</option>
@@ -26,6 +26,7 @@
       <div class="field">
         <label for="qty">Quantity</label>
         <input type="text" name="qty" id="qty" value="{{ purchase.qty }}" placeholder="Quantity" required />
+        <div class="hint" id="stockHint"></div>
       </div>
     </div>
     <div class="form-row-2">
@@ -107,6 +108,7 @@
       <div class="field">
         <label for="qty">Quantity</label>
         <input type="text" name="qty" id="qty" placeholder="Quantity" required />
+        <div class="hint" id="stockHint"></div>
       </div>
     </div>
     <div class="form-row-2">
@@ -156,14 +158,43 @@
 
   var productInput = document.getElementById('productName');
   var rxField = document.getElementById('rxField');
+  var qtyInput = document.getElementById('qty');
+  var stockHint = document.getElementById('stockHint');
+  var originalName = productInput.getAttribute('data-original-name');
+  var originalQty = parseInt(productInput.getAttribute('data-original-qty'), 10) || 0;
+
+  function availableStock(med) {
+    if (!med) return null;
+    // Editing an existing sale of this same medicine: its qty is already
+    // deducted from stock, so add it back for an accurate "available" count.
+    if (originalName && med.name === originalName) return med.stock + originalQty;
+    return med.stock;
+  }
+
+  function syncStockHint() {
+    var med = medicineByName[productInput.value];
+    var available = availableStock(med);
+    if (available === null) { stockHint.textContent = ''; stockHint.style.color = ''; return; }
+
+    var qty = parseInt(qtyInput.value, 10);
+    if (!isNaN(qty) && qty > available) {
+      stockHint.textContent = '⚠ Only ' + available + ' in stock — reduce quantity.';
+      stockHint.style.color = 'var(--danger)';
+    } else {
+      stockHint.textContent = 'In stock: ' + available;
+      stockHint.style.color = '';
+    }
+  }
 
   function syncRx() {
     var med = medicineByName[productInput.value];
     document.getElementById('price').value = med ? med.price : '';
     rxField.style.display = med && med.rx ? 'block' : 'none';
+    syncStockHint();
   }
 
   productInput.addEventListener('input', syncRx);
+  qtyInput.addEventListener('input', syncStockHint);
   syncRx();
 
   {% if add %}
