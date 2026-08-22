@@ -424,6 +424,7 @@ a { color: inherit; text-decoration: none; }
 .field input[type="email"],
 .field input[type="password"],
 .field input[type="number"],
+.field input[type="date"],
 .field select,
 .field textarea {
   width: 100%;
@@ -435,6 +436,10 @@ a { color: inherit; text-decoration: none; }
   color: var(--text);
   transition: all 0.15s ease;
   font-family: inherit;
+  color-scheme: light;
+}
+:root[data-theme="dark"] .field input[type="date"] {
+  color-scheme: dark;
 }
 .field input:focus, .field select:focus, .field textarea:focus {
   outline: none;
