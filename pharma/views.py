@@ -6,7 +6,7 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.contrib import messages
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, redirect
 from django.utils import timezone
 
@@ -23,6 +23,22 @@ PAGE_SIZE = 15
 def _paginate(request, queryset, per_page=PAGE_SIZE):
     paginator = Paginator(queryset, per_page)
     return paginator.get_page(request.GET.get('page'))
+
+
+def _sync_customer(fname, lname, phn_no):
+    """Keep the customer directory in sync with checkout — walk-in sales
+    shouldn't require a separate 'Add Customer' step, and staff can enter
+    just the phone number when the shop is busy. Never touches
+    address/email, and never blanks out a name already on file."""
+    if not phn_no:
+        return
+    cust, created = Customer.objects.get_or_create(
+        phn_no=phn_no, defaults={'fname': fname, 'lname': lname}
+    )
+    if not created and (fname or lname):
+        cust.fname = fname or cust.fname
+        cust.lname = lname or cust.lname
+        cust.save()
 
 
 def _csv_response(filename, header, rows):
@@ -119,7 +135,7 @@ def dealerformdelete(request, foo):
 @staff_or_admin_required
 def dealertable(request):
     q = request.GET.get('q', '').strip()
-    dealers = Dealer.objects.all().order_by('dname')
+    dealers = Dealer.objects.all().order_by('-id')
     if q:
         dealers = dealers.filter(
             Q(dname__icontains=q) | Q(address__icontains=q) | Q(phn_no__icontains=q) | Q(email__icontains=q)
@@ -130,7 +146,7 @@ def dealertable(request):
 @staff_or_admin_required
 def dealertable_export(request):
     q = request.GET.get('q', '').strip()
-    dealers = Dealer.objects.all().order_by('dname')
+    dealers = Dealer.objects.all().order_by('-id')
     if q:
         dealers = dealers.filter(
             Q(dname__icontains=q) | Q(address__icontains=q) | Q(phn_no__icontains=q) | Q(email__icontains=q)
@@ -236,7 +252,7 @@ def empformtoggle(request, foo):
 @admin_required
 def emptable(request):
     q = request.GET.get('q', '').strip()
-    emps = Employee.objects.select_related('user').all().order_by('fname')
+    emps = Employee.objects.select_related('user').all().order_by('-id')
     if q:
         emps = emps.filter(
             Q(fname__icontains=q) | Q(lname__icontains=q) | Q(email__icontains=q) |
@@ -259,7 +275,7 @@ def custforminsert(request):
             lname=request.POST['lname'],
             address=request.POST['address'],
             phn_no=request.POST['pno'],
-            email=request.POST['email']
+            email=request.POST.get('email', '').strip() or None
         )
         cust.save()
         AuditLog.log(request.user, 'create', 'Customer', cust.id, f"Added customer '{cust.fname} {cust.lname}'")
@@ -277,7 +293,7 @@ def custformupdate(request, foo):
         cust.lname = request.POST['lname']
         cust.address = request.POST['address']
         cust.phn_no = request.POST['pno']
-        cust.email = request.POST['email']
+        cust.email = request.POST.get('email', '').strip() or None
         cust.save()
         AuditLog.log(request.user, 'update', 'Customer', cust.id, f"Updated customer '{cust.fname} {cust.lname}'")
         messages.success(request, "✅ Customer details updated.")
@@ -304,7 +320,7 @@ def custformdelete(request, foo):
 @staff_or_admin_required
 def custtable(request):
     q = request.GET.get('q', '').strip()
-    custs = Customer.objects.all().order_by('fname')
+    custs = Customer.objects.all().order_by('-id')
     if q:
         custs = custs.filter(
             Q(fname__icontains=q) | Q(lname__icontains=q) | Q(phn_no__icontains=q) | Q(email__icontains=q)
@@ -315,12 +331,12 @@ def custtable(request):
 @staff_or_admin_required
 def custtable_export(request):
     q = request.GET.get('q', '').strip()
-    custs = Customer.objects.all().order_by('fname')
+    custs = Customer.objects.all().order_by('-id')
     if q:
         custs = custs.filter(
             Q(fname__icontains=q) | Q(lname__icontains=q) | Q(phn_no__icontains=q) | Q(email__icontains=q)
         )
-    rows = [(c.id, c.fname, c.lname, c.address, c.phn_no, c.email) for c in custs]
+    rows = [(c.id, c.fname, c.lname, c.address, c.phn_no, c.email or '') for c in custs]
     return _csv_response('customers.csv', ['ID', 'First Name', 'Last Name', 'Address', 'Phone Number', 'Email'], rows)
 
 
@@ -410,7 +426,7 @@ def medformdelete(request, foo):
 @staff_or_admin_required
 def medtable(request):
     q = request.GET.get('q', '').strip()
-    meds = Medicine.objects.all().order_by('mname')
+    meds = Medicine.objects.all().order_by('-id')
     if q:
         meds = meds.filter(Q(mname__icontains=q) | Q(m_id__icontains=q) | Q(dname__icontains=q))
     today = date.today()
@@ -423,7 +439,7 @@ def medtable(request):
 @staff_or_admin_required
 def medtable_export(request):
     q = request.GET.get('q', '').strip()
-    meds = Medicine.objects.all().order_by('mname')
+    meds = Medicine.objects.all().order_by('-id')
     if q:
         meds = meds.filter(Q(mname__icontains=q) | Q(m_id__icontains=q) | Q(dname__icontains=q))
     rows = [
@@ -601,17 +617,31 @@ def stockintable(request):
 @staff_or_admin_required
 def purchaseform(request):
     medicines = Medicine.objects.all()
-    return render(request, 'pharma/purchase.html', {'add': True, 'medicines': medicines})
+    medicines_data = [{'name': m.mname, 'price': m.price, 'rx': m.prescription_required} for m in medicines]
+    return render(request, 'pharma/purchase.html', {'add': True, 'medicines': medicines, 'medicines_data': medicines_data})
+
+
+@staff_or_admin_required
+def customer_lookup(request):
+    phn_no = request.GET.get('phn', '').strip()
+    cust = Customer.objects.filter(phn_no=phn_no).first() if phn_no else None
+    if cust:
+        return JsonResponse({'found': True, 'fname': cust.fname, 'lname': cust.lname})
+    return JsonResponse({'found': False})
 
 
 @staff_or_admin_required
 def purchaseforminsert(request):
     if request.method == "POST":
         pname = request.POST['pname']
-        fname = request.POST['fname']
-        lname = request.POST['lname']
+        fname = request.POST.get('fname', '').strip()
+        lname = request.POST.get('lname', '').strip()
         pno = request.POST['pno']
         prescription_ref = request.POST.get('prescription_ref', '')
+
+        if not pno.strip():
+            messages.error(request, "❌ Phone number is required.")
+            return redirect('purchaseform')
 
         try:
             qty = int(request.POST['qty'])
@@ -654,9 +684,12 @@ def purchaseforminsert(request):
             medicine.stock -= qty
             medicine.save()
 
+            _sync_customer(fname, lname, pno)
+            customer_label = f"{fname} {lname}".strip() or pno
+
             AuditLog.log(
                 request.user, 'create', 'Purchase', purchase.id,
-                f"Sold {qty} x '{pname}' to {fname} {lname}"
+                f"Sold {qty} x '{pname}' to {customer_label}"
             )
             messages.success(request, f"✅ Purchased {qty} units of '{pname}'.")
 
@@ -681,10 +714,14 @@ def purchaseformupdate(request, foo):
             return redirect('purchasetable')
 
         pname = request.POST['pname']
-        fname = request.POST['fname']
-        lname = request.POST['lname']
+        fname = request.POST.get('fname', '').strip()
+        lname = request.POST.get('lname', '').strip()
         pno = request.POST['pno']
         prescription_ref = request.POST.get('prescription_ref', '')
+
+        if not pno.strip():
+            messages.error(request, "❌ Phone number is required.")
+            return redirect('purchaseformview', foo=foo)
 
         try:
             qty = int(request.POST['qty'])
@@ -733,9 +770,12 @@ def purchaseformupdate(request, foo):
             medicine.stock -= qty
             medicine.save()
 
+            _sync_customer(fname, lname, pno)
+            customer_label = f"{fname} {lname}".strip() or pno
+
             AuditLog.log(
                 request.user, 'update', 'Purchase', purchase.id,
-                f"Updated purchase of '{pname}' for {fname} {lname}"
+                f"Updated purchase of '{pname}' for {customer_label}"
             )
             messages.success(request, f"✅ Purchase updated successfully.")
 
@@ -754,9 +794,11 @@ def purchaseformupdate(request, foo):
 def purchaseformview(request, foo):
     purchase = Purchase.objects.get(pk=foo)
     medicines = Medicine.objects.all()
+    medicines_data = [{'name': m.mname, 'price': m.price, 'rx': m.prescription_required} for m in medicines]
     return render(request, 'pharma/purchase.html', {
         'purchase': purchase,
-        'medicines': medicines
+        'medicines': medicines,
+        'medicines_data': medicines_data,
     })
 
 

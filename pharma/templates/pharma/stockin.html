@@ -10,12 +10,12 @@
     {% csrf_token %}
     <div class="field">
       <label for="mname">Medicine</label>
-      <select name="mname" id="mname" required>
-        <option value="">-- Select Medicine --</option>
+      <input type="text" name="mname" id="mname" list="medicineOptions" placeholder="Type to search medicine..." required autocomplete="off" />
+      <datalist id="medicineOptions">
         {% for med in medicines %}
-        <option value="{{ med.mname }}">{{ med.mname }} ({{ med.dname }}) — current stock: {{ med.stock }}</option>
+        <option value="{{ med.mname }}" label="{{ med.mname }} ({{ med.dname }}) — current stock: {{ med.stock }}"></option>
         {% endfor %}
-      </select>
+      </datalist>
       <div class="hint">Dealer is taken from the medicine's linked dealer automatically.</div>
     </div>
     <div class="form-row-2">

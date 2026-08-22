@@ -43,7 +43,7 @@
           <td>{{ foo.lname }}</td>
           <td>{{ foo.address }}</td>
           <td>{{ foo.phn_no }}</td>
-          <td>{{ foo.email }}</td>
+          <td>{{ foo.email|default_if_none:"—" }}</td>
         </tr>
         {% empty %}
         <tr><td colspan="6" class="empty-row">No customers found.</td></tr>

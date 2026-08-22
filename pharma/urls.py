@@ -54,6 +54,7 @@ urlpatterns = [
 
     # Purchase
     path('purchaseform/', views.purchaseform, name="purchaseform"),
+    path('customerlookup/', views.customer_lookup, name="customer_lookup"),
     path('purchaseforminsert/', views.purchaseforminsert, name="purchaseforminsert"),
     path('purchaseformupdate/<int:foo>/', views.purchaseformupdate, name="purchaseformupdate"),
     path('purchaseformview/<int:foo>/', views.purchaseformview, name="purchaseformview"),

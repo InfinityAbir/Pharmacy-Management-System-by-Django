@@ -103,7 +103,7 @@
           {% for p in recent_purchases %}
           <tr>
             <td>{{ p.pname }}</td>
-            <td>{{ p.fname }} {{ p.lname }}</td>
+            <td>{% if p.fname or p.lname %}{{ p.fname }} {{ p.lname }}{% else %}{{ p.phn_no }}{% endif %}</td>
             <td class="text-right">৳{{ p.total }}</td>
           </tr>
           {% empty %}

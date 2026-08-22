@@ -11,12 +11,12 @@
     {% csrf_token %}
     <div class="field">
       <label for="productName">Medicine</label>
-      <select name="pname" id="productName" required>
-        <option value="">-- Select Medicine --</option>
+      <input type="text" name="pname" id="productName" list="medicineOptions" value="{{ purchase.pname }}" placeholder="Type to search medicine..." required autocomplete="off" />
+      <datalist id="medicineOptions">
         {% for med in medicines %}
-        <option value="{{ med.mname }}" data-price="{{ med.price }}" data-rx="{{ med.prescription_required|yesno:'1,0' }}" {% if purchase.pname == med.mname %}selected{% endif %}>{{ med.mname }}{% if med.prescription_required %} (Rx){% endif %}</option>
+        <option value="{{ med.mname }}">{% if med.prescription_required %} (Rx){% endif %}</option>
         {% endfor %}
-      </select>
+      </datalist>
     </div>
     <div class="form-row-2">
       <div class="field">
@@ -42,19 +42,19 @@
       <label for="prescription_ref">Prescription / Doctor Reference</label>
       <input type="text" name="prescription_ref" id="prescription_ref" value="{{ purchase.prescription_ref }}" placeholder="Required for prescription-only medicines" />
     </div>
-    <div class="form-row-2">
-      <div class="field">
-        <label for="firstName">Customer First Name</label>
-        <input type="text" name="fname" id="firstName" value="{{ purchase.fname }}" placeholder="First Name" required />
-      </div>
-      <div class="field">
-        <label for="lastName">Customer Last Name</label>
-        <input type="text" name="lname" id="lastName" value="{{ purchase.lname }}" placeholder="Last Name" required />
-      </div>
-    </div>
     <div class="field">
       <label for="phn_no">Phone Number</label>
       <input type="text" name="pno" id="phn_no" value="{{ purchase.phn_no }}" placeholder="Contact Number" required />
+    </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="firstName">Customer First Name <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
+        <input type="text" name="fname" id="firstName" value="{{ purchase.fname }}" placeholder="First Name" />
+      </div>
+      <div class="field">
+        <label for="lastName">Customer Last Name <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
+        <input type="text" name="lname" id="lastName" value="{{ purchase.lname }}" placeholder="Last Name" />
+      </div>
     </div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Update Record</button>
@@ -92,12 +92,12 @@
     {% csrf_token %}
     <div class="field">
       <label for="productName">Medicine</label>
-      <select name="pname" id="productName" required>
-        <option value="">-- Select Medicine --</option>
+      <input type="text" name="pname" id="productName" list="medicineOptions" placeholder="Type to search medicine..." required autocomplete="off" />
+      <datalist id="medicineOptions">
         {% for med in medicines %}
-        <option value="{{ med.mname }}" data-price="{{ med.price }}" data-rx="{{ med.prescription_required|yesno:'1,0' }}">{{ med.mname }}{% if med.prescription_required %} (Rx){% endif %}</option>
+        <option value="{{ med.mname }}">{% if med.prescription_required %} (Rx){% endif %}</option>
         {% endfor %}
-      </select>
+      </datalist>
     </div>
     <div class="form-row-2">
       <div class="field">
@@ -123,19 +123,20 @@
       <label for="prescription_ref">Prescription / Doctor Reference</label>
       <input type="text" name="prescription_ref" id="prescription_ref" placeholder="Required for prescription-only medicines" />
     </div>
-    <div class="form-row-2">
-      <div class="field">
-        <label for="firstName">Customer First Name</label>
-        <input type="text" name="fname" id="firstName" placeholder="First Name" required />
-      </div>
-      <div class="field">
-        <label for="lastName">Customer Last Name</label>
-        <input type="text" name="lname" id="lastName" placeholder="Last Name" required />
-      </div>
-    </div>
     <div class="field">
       <label for="phn_no">Phone Number</label>
-      <input type="text" name="pno" id="phn_no" placeholder="Contact Number" required />
+      <input type="text" name="pno" id="phn_no" placeholder="Contact Number" required autofocus />
+      <div class="hint" id="lookupHint"></div>
+    </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="firstName">Customer First Name <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
+        <input type="text" name="fname" id="firstName" placeholder="First Name" />
+      </div>
+      <div class="field">
+        <label for="lastName">Customer Last Name <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
+        <input type="text" name="lname" id="lastName" placeholder="Last Name" />
+      </div>
     </div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Record</button>
@@ -144,21 +145,50 @@
   </form>
   {% endif %}
 </div>
+{{ medicines_data|json_script:"medicines-data" }}
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-  var productSelect = document.getElementById('productName');
+  var medicinesData = JSON.parse(document.getElementById('medicines-data').textContent);
+  var medicineByName = {};
+  medicinesData.forEach(function (m) { medicineByName[m.name] = m; });
+
+  var productInput = document.getElementById('productName');
   var rxField = document.getElementById('rxField');
 
   function syncRx() {
-    var opt = productSelect.options[productSelect.selectedIndex];
-    var price = opt.getAttribute('data-price');
-    document.getElementById('price').value = price || '';
-    rxField.style.display = opt.getAttribute('data-rx') === '1' ? 'block' : 'none';
+    var med = medicineByName[productInput.value];
+    document.getElementById('price').value = med ? med.price : '';
+    rxField.style.display = med && med.rx ? 'block' : 'none';
   }
 
-  productSelect.addEventListener('change', syncRx);
+  productInput.addEventListener('input', syncRx);
   syncRx();
+
+  {% if add %}
+  var phoneField = document.getElementById('phn_no');
+  var hint = document.getElementById('lookupHint');
+  var fnameField = document.getElementById('firstName');
+  var lnameField = document.getElementById('lastName');
+
+  phoneField.addEventListener('blur', function () {
+    var phn = phoneField.value.trim();
+    if (!phn) { hint.textContent = ''; return; }
+    fetch('{% url "customer_lookup" %}?phn=' + encodeURIComponent(phn))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.found) {
+          var knownName = (data.fname + ' ' + data.lname).trim();
+          hint.textContent = knownName ? ('✓ Known customer: ' + knownName) : '✓ Returning customer (no name on file).';
+          if (!fnameField.value) fnameField.value = data.fname;
+          if (!lnameField.value) lnameField.value = data.lname;
+        } else {
+          hint.textContent = 'New customer — name is optional.';
+        }
+      })
+      .catch(function () { hint.textContent = ''; });
+  });
+  {% endif %}
 </script>
 {% endblock %}

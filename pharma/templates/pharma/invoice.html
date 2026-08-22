@@ -56,7 +56,7 @@
 
     <div class="meta">
       <span>Invoice #: {{ purchase.id }}</span>
-      <span>Customer: {{ purchase.fname }} {{ purchase.lname }} ({{ purchase.phn_no }})</span>
+      <span>Customer: {% if purchase.fname or purchase.lname %}{{ purchase.fname }} {{ purchase.lname }} ({{ purchase.phn_no }}){% else %}{{ purchase.phn_no }}{% endif %}</span>
     </div>
 
     {% if purchase.is_returned %}

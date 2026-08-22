@@ -9,29 +9,27 @@
   {% if cust %}
   <form action="/pharma/custformupdate/{{ cust.id }}/" method="post" class="form-grid">
     {% csrf_token %}
+    <div class="field">
+      <label for="pno">Phone Number</label>
+      <input type="text" name="pno" id="pno" value="{{ cust.phn_no }}" required />
+    </div>
     <div class="form-row-2">
       <div class="field">
-        <label for="fname">First Name</label>
-        <input type="text" name="fname" id="fname" value="{{ cust.fname }}" required />
+        <label for="fname">First Name <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
+        <input type="text" name="fname" id="fname" value="{{ cust.fname }}" />
       </div>
       <div class="field">
-        <label for="lname">Last Name</label>
-        <input type="text" name="lname" id="lname" value="{{ cust.lname }}" required />
+        <label for="lname">Last Name <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
+        <input type="text" name="lname" id="lname" value="{{ cust.lname }}" />
       </div>
     </div>
     <div class="field">
-      <label for="address">Address</label>
+      <label for="address">Address <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
       <input type="text" name="address" id="address" value="{{ cust.address }}" />
     </div>
-    <div class="form-row-2">
-      <div class="field">
-        <label for="pno">Phone Number</label>
-        <input type="text" name="pno" id="pno" value="{{ cust.phn_no }}" required />
-      </div>
-      <div class="field">
-        <label for="email">Email</label>
-        <input type="text" name="email" id="email" value="{{ cust.email }}" />
-      </div>
+    <div class="field">
+      <label for="email">Email <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
+      <input type="text" name="email" id="email" value="{{ cust.email|default:'' }}" />
     </div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Update Record</button>
@@ -44,29 +42,28 @@
   {% else %}
   <form action="/pharma/custforminsert/" method="post" class="form-grid">
     {% csrf_token %}
+    <div class="field">
+      <label for="pno">Phone Number</label>
+      <input type="text" name="pno" id="pno" placeholder="Contact Number" required autofocus />
+      <div class="hint">Most customers are added automatically at checkout — use this form only to pre-register someone.</div>
+    </div>
     <div class="form-row-2">
       <div class="field">
-        <label for="fname">First Name</label>
-        <input type="text" name="fname" id="fname" placeholder="First Name" required />
+        <label for="fname">First Name <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
+        <input type="text" name="fname" id="fname" placeholder="First Name" />
       </div>
       <div class="field">
-        <label for="lname">Last Name</label>
-        <input type="text" name="lname" id="lname" placeholder="Last Name" required />
+        <label for="lname">Last Name <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
+        <input type="text" name="lname" id="lname" placeholder="Last Name" />
       </div>
     </div>
     <div class="field">
-      <label for="address">Address</label>
+      <label for="address">Address <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
       <input type="text" name="address" id="address" placeholder="Address" />
     </div>
-    <div class="form-row-2">
-      <div class="field">
-        <label for="pno">Phone Number</label>
-        <input type="text" name="pno" id="pno" placeholder="Contact Number" required />
-      </div>
-      <div class="field">
-        <label for="email">Email</label>
-        <input type="text" name="email" id="email" placeholder="Email" />
-      </div>
+    <div class="field">
+      <label for="email">Email <span class="text-muted" style="text-transform:none; font-weight:400;">(optional)</span></label>
+      <input type="text" name="email" id="email" placeholder="Email" />
     </div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Record</button>

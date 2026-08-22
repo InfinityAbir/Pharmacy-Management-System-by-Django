@@ -30,14 +30,15 @@ class Employee(models.Model):
 
 
 class Customer(models.Model):
-    fname = models.CharField(max_length=30)
-    lname = models.CharField(max_length=30)
-    address = models.CharField(max_length=100)
+    fname = models.CharField(max_length=30, blank=True)
+    lname = models.CharField(max_length=30, blank=True)
+    address = models.CharField(max_length=100, blank=True)
     phn_no = models.CharField(max_length=15, unique=True)
-    email = models.CharField(max_length=50, unique=True)
+    email = models.CharField(max_length=50, unique=True, blank=True, null=True)
 
     def __str__(self):
-        return self.email
+        name = f"{self.fname} {self.lname}".strip()
+        return name or self.phn_no
 
 
 class Medicine(models.Model):
@@ -90,8 +91,8 @@ class StockIn(models.Model):
 
 class Purchase(models.Model):
     pname = models.CharField(max_length=30)
-    fname = models.CharField(max_length=30)
-    lname = models.CharField(max_length=30)
+    fname = models.CharField(max_length=30, blank=True)
+    lname = models.CharField(max_length=30, blank=True)
     phn_no = models.CharField(max_length=15)
     price = models.BigIntegerField()
     qty = models.BigIntegerField()
