@@ -2,10 +2,17 @@
 
 {% block title %}Audit Log - Maa Medicine Store{% endblock %}
 {% block page_title %}Audit Log{% endblock %}
-{% block page_sub %}Most recent 500 actions across the system{% endblock %}
+{% block page_sub %}Every recorded action across the system{% endblock %}
 
 {% block content %}
 <div class="table-wrap reveal">
+  <div class="table-toolbar">
+    <div>
+      <h2>Audit Log</h2>
+      <span class="count">{{ logs.paginator.count }} record{{ logs.paginator.count|pluralize }}</span>
+    </div>
+    {% include "partials/search_box.html" with q=q placeholder="Search by user, model, description..." %}
+  </div>
   <div class="data-table-scroll">
     <table class="data-table">
       <thead>
@@ -42,5 +49,6 @@
       </tbody>
     </table>
   </div>
+  {% include "partials/pagination.html" with page_obj=logs q=q %}
 </div>
 {% endblock %}

@@ -44,14 +44,16 @@
           </div>
         </div>
 
-        <div class="nav-group{% if 'med' in request.resolver_match.url_name %} active{% endif %}">
-          <a class="nav-link {% if 'med' in request.resolver_match.url_name %}current{% endif %}">
+        <div class="nav-group{% if 'med' in request.resolver_match.url_name or 'stockin' in request.resolver_match.url_name %} active{% endif %}">
+          <a class="nav-link {% if 'med' in request.resolver_match.url_name or 'stockin' in request.resolver_match.url_name %}current{% endif %}">
             <span class="nav-icon"><i class="fas fa-pills"></i></span> Medicines
             <span class="chev"><i class="fas fa-chevron-right"></i></span>
           </a>
           <div class="submenu">
             <a href="{% url 'medform' %}">Add Medicine</a>
             <a href="{% url 'medtable' %}">All Medicines</a>
+            <a href="{% url 'stockinform' %}">Restock from Dealer</a>
+            <a href="{% url 'stockintable' %}">Restock History</a>
           </div>
         </div>
 
@@ -101,6 +103,7 @@
             <div class="role">{{ user.role }}</div>
           </div>
         </div>
+        <a href="{% url 'profile' %}" class="logout-link"><i class="fas fa-user-cog"></i> My Profile</a>
         <a href="{% url 'logout' %}" class="logout-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
         {% else %}
         <a href="{% url 'login' %}" class="logout-link"><i class="fas fa-sign-in-alt"></i> Login</a>

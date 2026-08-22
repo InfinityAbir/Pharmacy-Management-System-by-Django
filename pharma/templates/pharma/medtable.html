@@ -9,9 +9,14 @@
   <div class="table-toolbar">
     <div>
       <h2>All Medicines</h2>
-      <span class="count">{{ med|length }} record{{ med|length|pluralize }}</span>
+      <span class="count">{{ med.paginator.count }} record{{ med.paginator.count|pluralize }}</span>
     </div>
-    <a href="{% url 'medform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Medicine</a>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      {% include "partials/search_box.html" with q=q placeholder="Search medicines..." %}
+      <a href="{% url 'medtable_export' %}?q={{ q|urlencode }}" class="btn btn-default btn-sm"><i class="fas fa-file-csv"></i> Export</a>
+      <a href="{% url 'stockinform' %}" class="btn btn-default btn-sm"><i class="fas fa-truck-loading"></i> Restock</a>
+      <a href="{% url 'medform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Medicine</a>
+    </div>
   </div>
   <div class="data-table-scroll">
     <table class="data-table">
@@ -22,7 +27,8 @@
           <th>Dealer</th>
           <th class="text-right">Price</th>
           <th class="text-right">Stock</th>
-          <th>Description</th>
+          <th>Batch / Expiry</th>
+          <th>Rx</th>
         </tr>
       </thead>
       <tbody>
@@ -40,18 +46,31 @@
           <td class="text-right">৳{{ foo.price }}</td>
           <td class="text-right">
             {% if foo.stock < 10 %}
-            <span class="badge badge-warning"><span class="badge-dot"></span>{{ foo.stock }}</span>
+            <span class="badge badge-warning"><span class="badge-dot"></span>{{ foo.stock }} {{ foo.get_unit_display }}</span>
             {% else %}
-            {{ foo.stock }}
+            {{ foo.stock }} {{ foo.get_unit_display }}
             {% endif %}
           </td>
-          <td>{{ foo.desc }}</td>
+          <td>
+            {% if foo.batch_no %}{{ foo.batch_no }}{% else %}<span class="text-muted">—</span>{% endif %}
+            {% if foo.expiry_date %}
+              {% if foo.expiry_date < today %}
+              <br><span class="badge badge-danger">Expired {{ foo.expiry_date|date:"M Y" }}</span>
+              {% elif foo.expiry_date <= soon %}
+              <br><span class="badge badge-warning">Exp {{ foo.expiry_date|date:"M Y" }}</span>
+              {% else %}
+              <br><span class="text-muted" style="font-size:12px;">Exp {{ foo.expiry_date|date:"M Y" }}</span>
+              {% endif %}
+            {% endif %}
+          </td>
+          <td>{% if foo.prescription_required %}<span class="badge badge-warning">Rx</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="empty-row">No medicines added yet.</td></tr>
+        <tr><td colspan="7" class="empty-row">No medicines found.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+  {% include "partials/pagination.html" with page_obj=med q=q %}
 </div>
 {% endblock %}

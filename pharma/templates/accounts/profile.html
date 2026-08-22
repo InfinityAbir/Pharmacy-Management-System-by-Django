@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Maa Medicine Store{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_sub %}Account settings{% endblock %}
+
+{% block content %}
+<div class="card card-pad reveal" style="max-width: 520px;">
+  <div class="form-grid">
+    <div class="field">
+      <label>Username</label>
+      <input type="text" value="{{ user.username }}" disabled />
+      <div class="hint">Contact admin to change your username.</div>
+    </div>
+    <div class="field">
+      <label>Role</label>
+      <input type="text" value="{{ user.role|capfirst }}" disabled />
+    </div>
+  </div>
+
+  <form method="post" class="form-grid" style="margin-top: 22px;">
+    {% csrf_token %}
+    <div class="field">
+      <label for="email">Email</label>
+      <input type="email" name="email" id="email" value="{{ user.email }}" />
+    </div>
+    <hr style="border: none; border-top: 1px solid var(--border); margin: 4px 0;">
+    <div class="field">
+      <label for="current_password">Current Password</label>
+      <input type="password" name="current_password" id="current_password" placeholder="Required only if changing password" />
+    </div>
+    <div class="field">
+      <label for="new_password">New Password</label>
+      <input type="password" name="new_password" id="new_password" placeholder="Leave blank to keep current password" />
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

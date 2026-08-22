@@ -54,6 +54,17 @@
       {% if low_stock_count > 0 %}Needs restocking{% else %}All stocked up{% endif %}
     </div>
   </div>
+
+  <div class="kpi-card reveal" style="--i:5">
+    <div class="kpi-top">
+      <div class="kpi-icon rose"><i class="fas fa-calendar-times"></i></div>
+    </div>
+    <div class="kpi-label">Expired / Expiring</div>
+    <div class="kpi-value" data-counter="{{ expired_count }}">0</div>
+    <div class="kpi-foot {% if expired_count > 0 %}warn{% endif %}">
+      {{ expired_count }} expired, {{ expiring_soon_count }} within 30 days
+    </div>
+  </div>
 </div>
 
 <div class="form-row-2" style="align-items: start;">
@@ -101,6 +112,36 @@
         </tbody>
       </table>
     </div>
+  </div>
+</div>
+
+<div class="card reveal" style="--i:7; margin-top: 18px;">
+  <div class="card-header">
+    <h2>Expiry Alerts</h2>
+    <a href="{% url 'medtable' %}" class="text-muted" style="font-size:12.5px;">See all</a>
+  </div>
+  <div class="data-table-scroll">
+    <table class="data-table">
+      <thead><tr><th>Medicine</th><th>Batch</th><th>Expiry Date</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for med in expiry_medicines %}
+        <tr>
+          <td>{{ med.mname }}</td>
+          <td>{{ med.batch_no|default:"—" }}</td>
+          <td>{{ med.expiry_date }}</td>
+          <td>
+            {% if med.expiry_date < today %}
+            <span class="badge badge-danger"><span class="badge-dot"></span>Expired</span>
+            {% else %}
+            <span class="badge badge-warning"><span class="badge-dot"></span>Expiring soon</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="empty-row">No medicines expiring soon.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
 

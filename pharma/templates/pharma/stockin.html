@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Restock from Dealer - Maa Medicine Store{% endblock %}
+{% block page_title %}Restock from Dealer{% endblock %}
+{% block page_sub %}Record medicine received from a dealer{% endblock %}
+
+{% block content %}
+<div class="card card-pad reveal">
+  <form action="{% url 'stockininsert' %}" method="post" class="form-grid">
+    {% csrf_token %}
+    <div class="field">
+      <label for="mname">Medicine</label>
+      <select name="mname" id="mname" required>
+        <option value="">-- Select Medicine --</option>
+        {% for med in medicines %}
+        <option value="{{ med.mname }}">{{ med.mname }} ({{ med.dname }}) — current stock: {{ med.stock }}</option>
+        {% endfor %}
+      </select>
+      <div class="hint">Dealer is taken from the medicine's linked dealer automatically.</div>
+    </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="qty">Quantity Received</label>
+        <input type="text" name="qty" id="qty" placeholder="Quantity" required />
+      </div>
+      <div class="field">
+        <label for="unit_cost">Unit Cost (৳, optional)</label>
+        <input type="text" name="unit_cost" id="unit_cost" placeholder="Cost per unit from dealer" />
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="batch_no">Batch Number</label>
+        <input type="text" name="batch_no" id="batch_no" placeholder="Optional — updates medicine's current batch" />
+      </div>
+      <div class="field">
+        <label for="expiry_date">Expiry Date</label>
+        <input type="date" name="expiry_date" id="expiry_date" />
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-truck-loading"></i> Record Restock</button>
+      <a href="{% url 'stockintable' %}" class="btn btn-default">View Restock History</a>
+      <a href="{% url 'index' %}" class="btn btn-default">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

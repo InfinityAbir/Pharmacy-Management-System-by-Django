@@ -43,6 +43,33 @@
         <input type="text" name="stock" id="stock" value="{% if med %}{{ med.stock }}{% endif %}" placeholder="Stock" />
       </div>
     </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="unit">Unit</label>
+        <select name="unit" id="unit">
+          {% for value, label in unit_choices %}
+          <option value="{{ value }}" {% if med and med.unit == value %}selected{% elif not med and value == "tablet" %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="batch_no">Batch Number</label>
+        <input type="text" name="batch_no" id="batch_no" value="{% if med %}{{ med.batch_no }}{% endif %}" placeholder="Optional" />
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="expiry_date">Expiry Date</label>
+        <input type="date" name="expiry_date" id="expiry_date" value="{% if med and med.expiry_date %}{{ med.expiry_date|date:'Y-m-d' }}{% endif %}" />
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:500; text-transform:none; letter-spacing:normal; color: var(--text); padding-top: 10px;">
+          <input type="checkbox" name="prescription_required" style="width:auto;" {% if med and med.prescription_required %}checked{% endif %} />
+          Requires a prescription
+        </label>
+      </div>
+    </div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> {% if med %}Update Record{% else %}Add Record{% endif %}</button>
       {% if med and user.role == "admin" %}

@@ -1,12 +1,38 @@
-from django.contrib.auth import get_user_model
-from .models import Dealer, Employee, Customer, Medicine, Purchase, AuditLog
-from django.shortcuts import render, redirect
-from django.db import IntegrityError, transaction
-from django.contrib import messages
+import csv
+from datetime import date, timedelta
 
+from django.contrib.auth import get_user_model
+from django.core.paginator import Paginator
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.contrib import messages
+from django.http import HttpResponse
+from django.shortcuts import render, redirect
+from django.utils import timezone
+
+from .models import Dealer, Employee, Customer, Medicine, Purchase, AuditLog, StockIn
 from accounts.decorators import admin_required, staff_or_admin_required
 
 User = get_user_model()
+
+LOW_STOCK_THRESHOLD = 10
+EXPIRY_SOON_DAYS = 30
+PAGE_SIZE = 15
+
+
+def _paginate(request, queryset, per_page=PAGE_SIZE):
+    paginator = Paginator(queryset, per_page)
+    return paginator.get_page(request.GET.get('page'))
+
+
+def _csv_response(filename, header, rows):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    writer = csv.writer(response)
+    writer.writerow(header)
+    for row in rows:
+        writer.writerow(row)
+    return response
 
 
 def medformview2(request):
@@ -17,7 +43,9 @@ def home(request):
     if not request.user.is_authenticated:
         return redirect('login')
 
-    LOW_STOCK_THRESHOLD = 10
+    today = date.today()
+    soon = today + timedelta(days=EXPIRY_SOON_DAYS)
+
     context = {
         'dealer_count': Dealer.objects.count(),
         'medicine_count': Medicine.objects.count(),
@@ -26,6 +54,10 @@ def home(request):
         'low_stock_count': Medicine.objects.filter(stock__lt=LOW_STOCK_THRESHOLD).count(),
         'low_stock_medicines': Medicine.objects.filter(stock__lt=LOW_STOCK_THRESHOLD).order_by('stock')[:5],
         'recent_purchases': Purchase.objects.order_by('-id')[:5],
+        'expired_count': Medicine.objects.filter(expiry_date__lt=today).count(),
+        'expiring_soon_count': Medicine.objects.filter(expiry_date__gte=today, expiry_date__lte=soon).count(),
+        'expiry_medicines': Medicine.objects.filter(expiry_date__lte=soon).order_by('expiry_date')[:5],
+        'today': today,
     }
     return render(request, 'pharma/index.html', context)
 
@@ -86,7 +118,25 @@ def dealerformdelete(request, foo):
 
 @staff_or_admin_required
 def dealertable(request):
-    return render(request, 'pharma/dealertable.html', {"dealer": Dealer.objects.all()})
+    q = request.GET.get('q', '').strip()
+    dealers = Dealer.objects.all().order_by('dname')
+    if q:
+        dealers = dealers.filter(
+            Q(dname__icontains=q) | Q(address__icontains=q) | Q(phn_no__icontains=q) | Q(email__icontains=q)
+        )
+    return render(request, 'pharma/dealertable.html', {"dealer": _paginate(request, dealers), "q": q})
+
+
+@staff_or_admin_required
+def dealertable_export(request):
+    q = request.GET.get('q', '').strip()
+    dealers = Dealer.objects.all().order_by('dname')
+    if q:
+        dealers = dealers.filter(
+            Q(dname__icontains=q) | Q(address__icontains=q) | Q(phn_no__icontains=q) | Q(email__icontains=q)
+        )
+    rows = [(d.id, d.dname, d.address, d.phn_no, d.email) for d in dealers]
+    return _csv_response('dealers.csv', ['ID', 'Dealer Name', 'Address', 'Phone Number', 'Email'], rows)
 
 
 # ---------------- Staff (Employee) ----------------
@@ -185,7 +235,14 @@ def empformtoggle(request, foo):
 
 @admin_required
 def emptable(request):
-    return render(request, 'pharma/emptable.html', {"emp": Employee.objects.select_related('user').all()})
+    q = request.GET.get('q', '').strip()
+    emps = Employee.objects.select_related('user').all().order_by('fname')
+    if q:
+        emps = emps.filter(
+            Q(fname__icontains=q) | Q(lname__icontains=q) | Q(email__icontains=q) |
+            Q(phn_no__icontains=q) | Q(user__username__icontains=q)
+        )
+    return render(request, 'pharma/emptable.html', {"emp": _paginate(request, emps), "q": q})
 
 
 # ---------------- Customer ----------------
@@ -246,15 +303,32 @@ def custformdelete(request, foo):
 
 @staff_or_admin_required
 def custtable(request):
-    return render(request, 'pharma/custtable.html', {"cust": Customer.objects.all()})
+    q = request.GET.get('q', '').strip()
+    custs = Customer.objects.all().order_by('fname')
+    if q:
+        custs = custs.filter(
+            Q(fname__icontains=q) | Q(lname__icontains=q) | Q(phn_no__icontains=q) | Q(email__icontains=q)
+        )
+    return render(request, 'pharma/custtable.html', {"cust": _paginate(request, custs), "q": q})
+
+
+@staff_or_admin_required
+def custtable_export(request):
+    q = request.GET.get('q', '').strip()
+    custs = Customer.objects.all().order_by('fname')
+    if q:
+        custs = custs.filter(
+            Q(fname__icontains=q) | Q(lname__icontains=q) | Q(phn_no__icontains=q) | Q(email__icontains=q)
+        )
+    rows = [(c.id, c.fname, c.lname, c.address, c.phn_no, c.email) for c in custs]
+    return _csv_response('customers.csv', ['ID', 'First Name', 'Last Name', 'Address', 'Phone Number', 'Email'], rows)
 
 
 # ---------------- Medicine ----------------
 @staff_or_admin_required
 def medform(request):
-    # Get all dealers for dropdown
     dealers = Dealer.objects.all()
-    return render(request, 'pharma/med.html', {'add': True, 'dealers': dealers})
+    return render(request, 'pharma/med.html', {'add': True, 'dealers': dealers, 'unit_choices': Medicine.UNIT_CHOICES})
 
 
 @staff_or_admin_required
@@ -262,19 +336,21 @@ def medforminsert(request):
     try:
         dealer_name = request.POST['dname']
 
-        # Check if dealer exists
         if not Dealer.objects.filter(dname=dealer_name).exists():
             messages.error(request, "🚫 Dealer not found. Please add dealer first.")
             return redirect('medtable')
 
-        # Add medicine if dealer exists
         med = Medicine(
             m_id=request.POST['mid'],
             mname=request.POST['mname'],
             dname=dealer_name,
             desc=request.POST['desc'],
             price=request.POST['price'],
-            stock=request.POST['stock']
+            stock=request.POST['stock'],
+            unit=request.POST.get('unit', 'tablet'),
+            batch_no=request.POST.get('batch_no', ''),
+            expiry_date=request.POST.get('expiry_date') or None,
+            prescription_required=request.POST.get('prescription_required') == 'on',
         )
         med.save()
         AuditLog.log(request.user, 'create', 'Medicine', med.id, f"Added medicine '{med.mname}'")
@@ -283,7 +359,7 @@ def medforminsert(request):
     except IntegrityError:
         return render(request, "pharma/new.html")
     except (ValueError, TypeError):
-        messages.error(request, "❌ Stock must be a whole number.")
+        messages.error(request, "❌ Stock must be a whole number and expiry date must be valid.")
         return redirect('medform')
 
     return redirect('medtable')
@@ -299,13 +375,17 @@ def medformupdate(request, foo):
         med.desc = request.POST['desc']
         med.price = request.POST['price']
         med.stock = request.POST['stock']
+        med.unit = request.POST.get('unit', 'tablet')
+        med.batch_no = request.POST.get('batch_no', '')
+        med.expiry_date = request.POST.get('expiry_date') or None
+        med.prescription_required = request.POST.get('prescription_required') == 'on'
         med.save()
         AuditLog.log(request.user, 'update', 'Medicine', med.id, f"Updated medicine '{med.mname}'")
         messages.success(request, "✅ Medicine details updated.")
     except IntegrityError:
         return render(request, "pharma/new.html")
     except (ValueError, TypeError):
-        messages.error(request, "❌ Stock must be a whole number.")
+        messages.error(request, "❌ Stock must be a whole number and expiry date must be valid.")
         return redirect('medformview', foo=foo)
     return redirect('medtable')
 
@@ -313,8 +393,8 @@ def medformupdate(request, foo):
 @staff_or_admin_required
 def medformview(request, foo):
     med = Medicine.objects.get(pk=foo)
-    dealers = Dealer.objects.all()  # Pass dealers for dropdown
-    return render(request, 'pharma/med.html', {'med': med, 'dealers': dealers})
+    dealers = Dealer.objects.all()
+    return render(request, 'pharma/med.html', {'med': med, 'dealers': dealers, 'unit_choices': Medicine.UNIT_CHOICES})
 
 
 @admin_required
@@ -329,7 +409,96 @@ def medformdelete(request, foo):
 
 @staff_or_admin_required
 def medtable(request):
-    return render(request, 'pharma/medtable.html', {"med": Medicine.objects.all()})
+    q = request.GET.get('q', '').strip()
+    meds = Medicine.objects.all().order_by('mname')
+    if q:
+        meds = meds.filter(Q(mname__icontains=q) | Q(m_id__icontains=q) | Q(dname__icontains=q))
+    today = date.today()
+    soon = today + timedelta(days=EXPIRY_SOON_DAYS)
+    return render(request, 'pharma/medtable.html', {
+        "med": _paginate(request, meds), "q": q, "today": today, "soon": soon,
+    })
+
+
+@staff_or_admin_required
+def medtable_export(request):
+    q = request.GET.get('q', '').strip()
+    meds = Medicine.objects.all().order_by('mname')
+    if q:
+        meds = meds.filter(Q(mname__icontains=q) | Q(m_id__icontains=q) | Q(dname__icontains=q))
+    rows = [
+        (m.id, m.m_id, m.mname, m.dname, m.price, m.stock, m.unit, m.batch_no, m.expiry_date or '', m.prescription_required)
+        for m in meds
+    ]
+    return _csv_response(
+        'medicines.csv',
+        ['ID', 'Code', 'Name', 'Dealer', 'Price', 'Stock', 'Unit', 'Batch No', 'Expiry Date', 'Prescription Required'],
+        rows
+    )
+
+
+# ---------------- Stock In (restock from dealer) ----------------
+@staff_or_admin_required
+def stockinform(request):
+    medicines = Medicine.objects.all().order_by('mname')
+    return render(request, 'pharma/stockin.html', {'medicines': medicines})
+
+
+@staff_or_admin_required
+def stockininsert(request):
+    if request.method == "POST":
+        mname = request.POST.get('mname')
+        try:
+            medicine = Medicine.objects.get(mname=mname)
+        except Medicine.DoesNotExist:
+            messages.error(request, f"❌ '{mname}' is not a known medicine.")
+            return redirect('stockinform')
+
+        try:
+            qty = int(request.POST.get('qty'))
+            unit_cost = int(request.POST.get('unit_cost') or 0)
+        except (ValueError, TypeError):
+            messages.error(request, "❌ Quantity and unit cost must be whole numbers.")
+            return redirect('stockinform')
+
+        batch_no = request.POST.get('batch_no', '')
+        expiry_date = request.POST.get('expiry_date') or None
+
+        stock_in = StockIn(
+            dname=medicine.dname,
+            mname=medicine.mname,
+            qty=qty,
+            unit_cost=unit_cost,
+            batch_no=batch_no,
+            expiry_date=expiry_date,
+            received_by=request.user,
+        )
+        stock_in.save()
+
+        medicine.stock += qty
+        if batch_no:
+            medicine.batch_no = batch_no
+        if expiry_date:
+            medicine.expiry_date = expiry_date
+        medicine.save()
+
+        AuditLog.log(
+            request.user, 'create', 'StockIn', stock_in.id,
+            f"Restocked {qty} x '{medicine.mname}' from {medicine.dname}"
+        )
+        messages.success(request, f"✅ Restocked {qty} units of '{medicine.mname}'.")
+        return redirect('stockintable')
+
+    return redirect('stockinform')
+
+
+@staff_or_admin_required
+def stockintable(request):
+    q = request.GET.get('q', '').strip()
+    entries = StockIn.objects.select_related('received_by').all()
+    if q:
+        entries = entries.filter(Q(mname__icontains=q) | Q(dname__icontains=q))
+    return render(request, 'pharma/stockintable.html', {"entries": _paginate(request, entries), "q": q})
 
 
 # ---------------- Purchase ----------------
@@ -346,18 +515,25 @@ def purchaseforminsert(request):
         fname = request.POST['fname']
         lname = request.POST['lname']
         pno = request.POST['pno']
+        prescription_ref = request.POST.get('prescription_ref', '')
 
         try:
             qty = int(request.POST['qty'])
             price = int(request.POST['price'])
+            discount = int(request.POST.get('discount') or 0)
+            tax = int(request.POST.get('tax') or 0)
         except (ValueError, TypeError):
-            messages.error(request, "❌ Quantity and price must be whole numbers.")
+            messages.error(request, "❌ Quantity, price, discount and tax must be whole numbers.")
             return redirect('purchaseform')
 
         try:
             medicine = Medicine.objects.get(mname=pname)
         except Medicine.DoesNotExist:
             messages.error(request, f"❌ '{pname}' is not available right now.")
+            return redirect('purchaseform')
+
+        if medicine.prescription_required and not prescription_ref.strip():
+            messages.error(request, f"❌ '{pname}' requires a prescription reference.")
             return redirect('purchaseform')
 
         if medicine.stock < qty:
@@ -372,7 +548,10 @@ def purchaseforminsert(request):
                 qty=qty,
                 phn_no=pno,
                 price=price,
-                total=price * qty
+                discount=discount,
+                tax=tax,
+                total=max(0, price * qty - discount + tax),
+                prescription_ref=prescription_ref,
             )
             purchase.save()
 
@@ -385,8 +564,6 @@ def purchaseforminsert(request):
             )
             messages.success(request, f"✅ Purchased {qty} units of '{pname}'.")
 
-            # Low stock alert threshold
-            LOW_STOCK_THRESHOLD = 10
             if medicine.stock < LOW_STOCK_THRESHOLD:
                 messages.warning(request, f"⚠️ Stock for '{pname}' is low: only {medicine.stock} units left.")
 
@@ -411,12 +588,15 @@ def purchaseformupdate(request, foo):
         fname = request.POST['fname']
         lname = request.POST['lname']
         pno = request.POST['pno']
+        prescription_ref = request.POST.get('prescription_ref', '')
 
         try:
             qty = int(request.POST['qty'])
             price = int(request.POST['price'])
+            discount = int(request.POST.get('discount') or 0)
+            tax = int(request.POST.get('tax') or 0)
         except (ValueError, TypeError):
-            messages.error(request, "❌ Quantity and price must be whole numbers.")
+            messages.error(request, "❌ Quantity, price, discount and tax must be whole numbers.")
             return redirect('purchaseformview', foo=foo)
 
         # Restore old stock first
@@ -433,6 +613,10 @@ def purchaseformupdate(request, foo):
             messages.error(request, f"❌ '{pname}' is not available right now.")
             return redirect('purchaseform')
 
+        if medicine.prescription_required and not prescription_ref.strip():
+            messages.error(request, f"❌ '{pname}' requires a prescription reference.")
+            return redirect('purchaseformview', foo=foo)
+
         if medicine.stock < qty:
             messages.error(request, f"❌ Only {medicine.stock} units of '{pname}' are available.")
             return redirect('purchaseform')
@@ -444,7 +628,10 @@ def purchaseformupdate(request, foo):
             purchase.qty = qty
             purchase.phn_no = pno
             purchase.price = price
-            purchase.total = price * qty
+            purchase.discount = discount
+            purchase.tax = tax
+            purchase.total = max(0, price * qty - discount + tax)
+            purchase.prescription_ref = prescription_ref
             purchase.save()
 
             medicine.stock -= qty
@@ -456,8 +643,6 @@ def purchaseformupdate(request, foo):
             )
             messages.success(request, f"✅ Purchase updated successfully.")
 
-            # Low stock alert threshold
-            LOW_STOCK_THRESHOLD = 10
             if medicine.stock < LOW_STOCK_THRESHOLD:
                 messages.warning(request, f"⚠️ Stock for '{pname}' is low: only {medicine.stock} units left.")
 
@@ -472,23 +657,58 @@ def purchaseformupdate(request, foo):
 @staff_or_admin_required
 def purchaseformview(request, foo):
     purchase = Purchase.objects.get(pk=foo)
-    medicines = Medicine.objects.all()   # also send medicines for dropdown
+    medicines = Medicine.objects.all()
     return render(request, 'pharma/purchase.html', {
         'purchase': purchase,
         'medicines': medicines
     })
 
 
-@admin_required
-def purchaseformdelete(request, foo):
-    try:
-        purchase = Purchase.objects.get(pk=foo)
+@staff_or_admin_required
+def purchaseformreturn(request, foo):
+    if request.method == "POST":
+        try:
+            purchase = Purchase.objects.get(pk=foo)
+        except Purchase.DoesNotExist:
+            messages.error(request, "❌ Purchase record not found.")
+            return redirect('purchasetable')
+
+        if purchase.is_returned:
+            messages.error(request, "❌ This purchase was already returned.")
+            return redirect('purchasetable')
+
+        reason = request.POST.get('reason', '').strip()
+        purchase.is_returned = True
+        purchase.return_reason = reason
+        purchase.returned_at = timezone.now()
+        purchase.save()
+
         try:
             medicine = Medicine.objects.get(mname=purchase.pname)
             medicine.stock += purchase.qty
             medicine.save()
         except Medicine.DoesNotExist:
             pass
+
+        AuditLog.log(
+            request.user, 'update', 'Purchase', purchase.id,
+            f"Returned purchase of '{purchase.pname}' — {reason or 'no reason given'}"
+        )
+        messages.success(request, "✅ Purchase marked as returned, stock restored.")
+    return redirect('purchasetable')
+
+
+@admin_required
+def purchaseformdelete(request, foo):
+    try:
+        purchase = Purchase.objects.get(pk=foo)
+        if not purchase.is_returned:
+            try:
+                medicine = Medicine.objects.get(mname=purchase.pname)
+                medicine.stock += purchase.qty
+                medicine.save()
+            except Medicine.DoesNotExist:
+                pass
 
         pname = purchase.pname
         purchase.delete()
@@ -502,13 +722,48 @@ def purchaseformdelete(request, foo):
 
 @staff_or_admin_required
 def purchasetable(request):
-    # Get all purchases ordered by ID descending (newest first)
-    purchase = Purchase.objects.all().order_by('-id')
-    return render(request, 'pharma/purchasetable.html', {"purchase": purchase})
+    q = request.GET.get('q', '').strip()
+    purchases = Purchase.objects.all().order_by('-id')
+    if q:
+        purchases = purchases.filter(
+            Q(pname__icontains=q) | Q(fname__icontains=q) | Q(lname__icontains=q) | Q(phn_no__icontains=q)
+        )
+    return render(request, 'pharma/purchasetable.html', {"purchase": _paginate(request, purchases), "q": q})
+
+
+@staff_or_admin_required
+def purchasetable_export(request):
+    q = request.GET.get('q', '').strip()
+    purchases = Purchase.objects.all().order_by('-id')
+    if q:
+        purchases = purchases.filter(
+            Q(pname__icontains=q) | Q(fname__icontains=q) | Q(lname__icontains=q) | Q(phn_no__icontains=q)
+        )
+    rows = [
+        (p.id, p.pname, p.fname, p.lname, p.phn_no, p.price, p.qty, p.discount, p.tax, p.total,
+         'Yes' if p.is_returned else 'No')
+        for p in purchases
+    ]
+    return _csv_response(
+        'sales.csv',
+        ['ID', 'Medicine', 'First Name', 'Last Name', 'Phone Number', 'Price', 'Qty', 'Discount', 'Tax', 'Total', 'Returned'],
+        rows
+    )
+
+
+@staff_or_admin_required
+def purchaseinvoice(request, foo):
+    purchase = Purchase.objects.get(pk=foo)
+    return render(request, 'pharma/invoice.html', {'purchase': purchase})
 
 
 # ---------------- Audit Log ----------------
 @admin_required
 def auditlogtable(request):
-    logs = AuditLog.objects.select_related('user').all()[:500]
-    return render(request, 'pharma/auditlogtable.html', {"logs": logs})
+    q = request.GET.get('q', '').strip()
+    logs = AuditLog.objects.select_related('user').all()
+    if q:
+        logs = logs.filter(
+            Q(user__username__icontains=q) | Q(model_name__icontains=q) | Q(description__icontains=q)
+        )
+    return render(request, 'pharma/auditlogtable.html', {"logs": _paginate(request, logs, per_page=30), "q": q})

@@ -9,9 +9,13 @@
   <div class="table-toolbar">
     <div>
       <h2>All Sales</h2>
-      <span class="count">{{ purchase|length }} record{{ purchase|length|pluralize }}</span>
+      <span class="count">{{ purchase.paginator.count }} record{{ purchase.paginator.count|pluralize }}</span>
     </div>
-    <a href="{% url 'purchaseform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> New Sale</a>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      {% include "partials/search_box.html" with q=q placeholder="Search sales..." %}
+      <a href="{% url 'purchasetable_export' %}?q={{ q|urlencode }}" class="btn btn-default btn-sm"><i class="fas fa-file-csv"></i> Export</a>
+      <a href="{% url 'purchaseform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> New Sale</a>
+    </div>
   </div>
   <div class="data-table-scroll">
     <table class="data-table">
@@ -25,12 +29,13 @@
           <th class="text-right">Price</th>
           <th class="text-right">Qty</th>
           <th class="text-right">Total</th>
-          <th>Receipt</th>
+          <th>Status</th>
+          <th>Invoice</th>
         </tr>
       </thead>
       <tbody>
         {% for foo in purchase %}
-        <tr id="purchase-{{ foo.id }}">
+        <tr>
           <td>
             {% if user.is_authenticated %}
             <a href="{% url 'purchaseformview' foo.id %}"><span class="id-pill">{{ foo.id }}</span></a>
@@ -46,93 +51,24 @@
           <td class="text-right">{{ foo.qty }}</td>
           <td class="text-right">৳{{ foo.total }}</td>
           <td>
-            <button class="btn btn-default btn-sm" onclick="printPurchase('purchase-{{ foo.id }}')">
-              <i class="fas fa-print"></i> Print
-            </button>
+            {% if foo.is_returned %}
+            <span class="badge badge-danger">Returned</span>
+            {% else %}
+            <span class="badge badge-success">Sold</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'purchaseinvoice' foo.id %}" target="_blank" class="btn btn-default btn-sm">
+              <i class="fas fa-print"></i> Invoice
+            </a>
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="9" class="empty-row">No sales recorded yet.</td></tr>
+        <tr><td colspan="10" class="empty-row">No sales found.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+  {% include "partials/pagination.html" with page_obj=purchase q=q %}
 </div>
-{% endblock %}
-
-{% block extra_scripts %}
-<script>
-  function printPurchase(rowId) {
-    var row = document.getElementById(rowId);
-    var cells = row.getElementsByTagName("td");
-    var purchaseData = {
-      id: cells[0].innerText.trim(),
-      pname: cells[1].innerText.trim(),
-      fname: cells[2].innerText.trim(),
-      lname: cells[3].innerText.trim(),
-      phn: cells[4].innerText.trim(),
-      price: cells[5].innerText.trim(),
-      qty: cells[6].innerText.trim(),
-      total: cells[7].innerText.trim(),
-    };
-
-    var receipt = `
-<html>
-<head>
-  <title>Purchase Receipt</title>
-  <style>
-    body { font-family: Arial, sans-serif; text-align: center; }
-    .receipt { border: 2px solid #000; padding: 20px; border-radius: 10px; width: 600px; max-width: 90%; margin: auto; }
-    h1 { margin: 0; font-size: 28px; }
-    h2 { margin: 5px 0 15px 0; font-size: 20px; }
-    table { width: 100%; margin: 20px 0; border-collapse: collapse; }
-    th, td { border: 1px solid black; padding: 8px; text-align: center; word-break: break-word; }
-    .footer { margin-top: 20px; font-size: 14px; }
-    .signature { margin-top: 30px; text-align: right; padding-right: 50px; }
-  </style>
-</head>
-<body>
-  <div class="receipt">
-    <h1>Maa Medicine Store</h1>
-    <h2>Purchase Receipt</h2>
-    <p>Address: Sadullapur, Gaibandha, Bangladesh</p>
-    <p>Phone: +8801717452462</p>
-    <table>
-      <tr>
-        <th>Purchase ID</th>
-        <th>Medicine</th>
-        <th>First Name</th>
-        <th>Last Name</th>
-        <th>Phone Number</th>
-        <th>Price</th>
-        <th>Quantity</th>
-        <th>Total</th>
-      </tr>
-      <tr>
-        <td>${purchaseData.id}</td>
-        <td>${purchaseData.pname}</td>
-        <td>${purchaseData.fname}</td>
-        <td>${purchaseData.lname}</td>
-        <td>${purchaseData.phn}</td>
-        <td>${purchaseData.price}</td>
-        <td>${purchaseData.qty}</td>
-        <td>${purchaseData.total}</td>
-      </tr>
-    </table>
-    <div class="signature">___________________________<br>Authorized Signature</div>
-    <div class="footer">
-      <p>Thank you for purchasing with <b>Maa Medicine Store</b>.</p>
-    </div>
-  </div>
-</body>
-</html>
-    `;
-
-    var printWindow = window.open("", "_blank", "width=800,height=600");
-    printWindow.document.open();
-    printWindow.document.write(receipt);
-    printWindow.document.close();
-    printWindow.print();
-  }
-</script>
 {% endblock %}

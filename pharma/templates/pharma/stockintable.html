@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Restock History - Maa Medicine Store{% endblock %}
+{% block page_title %}Restock History{% endblock %}
+{% block page_sub %}Every stock-in recorded from your dealers{% endblock %}
+
+{% block content %}
+<div class="table-wrap reveal">
+  <div class="table-toolbar">
+    <div>
+      <h2>Restock History</h2>
+      <span class="count">{{ entries.paginator.count }} record{{ entries.paginator.count|pluralize }}</span>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      {% include "partials/search_box.html" with q=q placeholder="Search restocks..." %}
+      <a href="{% url 'stockinform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Restock Medicine</a>
+    </div>
+  </div>
+  <div class="data-table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Medicine</th>
+          <th>Dealer</th>
+          <th class="text-right">Qty</th>
+          <th class="text-right">Unit Cost</th>
+          <th>Batch</th>
+          <th>Expiry</th>
+          <th>Received By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in entries %}
+        <tr>
+          <td>{{ entry.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ entry.mname }}</td>
+          <td>{{ entry.dname }}</td>
+          <td class="text-right">{{ entry.qty }}</td>
+          <td class="text-right">{% if entry.unit_cost %}৳{{ entry.unit_cost }}{% else %}—{% endif %}</td>
+          <td>{{ entry.batch_no|default:"—" }}</td>
+          <td>{{ entry.expiry_date|default:"—" }}</td>
+          <td>{{ entry.received_by.username|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty-row">No restocks recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" with page_obj=entries q=q %}
+</div>
+{% endblock %}

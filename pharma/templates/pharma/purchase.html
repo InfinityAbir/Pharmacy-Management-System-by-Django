@@ -14,7 +14,7 @@
       <select name="pname" id="productName" required>
         <option value="">-- Select Medicine --</option>
         {% for med in medicines %}
-        <option value="{{ med.mname }}" data-price="{{ med.price }}" {% if purchase.pname == med.mname %}selected{% endif %}>{{ med.mname }}</option>
+        <option value="{{ med.mname }}" data-price="{{ med.price }}" data-rx="{{ med.prescription_required|yesno:'1,0' }}" {% if purchase.pname == med.mname %}selected{% endif %}>{{ med.mname }}{% if med.prescription_required %} (Rx){% endif %}</option>
         {% endfor %}
       </select>
     </div>
@@ -27,6 +27,20 @@
         <label for="qty">Quantity</label>
         <input type="text" name="qty" id="qty" value="{{ purchase.qty }}" placeholder="Quantity" required />
       </div>
+    </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="discount">Discount (৳)</label>
+        <input type="text" name="discount" id="discount" value="{{ purchase.discount }}" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="tax">Tax (৳)</label>
+        <input type="text" name="tax" id="tax" value="{{ purchase.tax }}" placeholder="0" />
+      </div>
+    </div>
+    <div class="field" id="rxField" style="{% if not purchase.prescription_ref %}display:none;{% endif %}">
+      <label for="prescription_ref">Prescription / Doctor Reference</label>
+      <input type="text" name="prescription_ref" id="prescription_ref" value="{{ purchase.prescription_ref }}" placeholder="Required for prescription-only medicines" />
     </div>
     <div class="form-row-2">
       <div class="field">
@@ -44,12 +58,35 @@
     </div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Update Record</button>
+      <a href="{% url 'purchaseinvoice' purchase.id %}" target="_blank" class="btn btn-default"><i class="fas fa-receipt"></i> View Invoice</a>
       {% if user.role == "admin" %}
       <a href="/pharma/purchaseformdelete/{{ purchase.id }}/" class="btn btn-danger"><i class="fas fa-trash"></i> Delete Record</a>
       {% endif %}
       <a href="{% url 'index' %}" class="btn btn-default">Cancel</a>
     </div>
   </form>
+
+  <hr style="border: none; border-top: 1px solid var(--border); margin: 26px 0;">
+
+  {% if purchase.is_returned %}
+  <div class="badge badge-danger" style="font-size:12.5px;">
+    <span class="badge-dot"></span> Returned on {{ purchase.returned_at|date:"Y-m-d H:i" }}{% if purchase.return_reason %} — {{ purchase.return_reason }}{% endif %}
+  </div>
+  {% else %}
+  <form action="{% url 'purchaseformreturn' purchase.id %}" method="post" class="form-grid" style="max-width: 620px;">
+    {% csrf_token %}
+    <div class="field">
+      <label for="reason">Return this sale</label>
+      <input type="text" name="reason" id="reason" placeholder="Reason for return (optional)" />
+      <div class="hint">Restores {{ purchase.qty }} units of '{{ purchase.pname }}' back to stock. Cannot be undone.</div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-danger" onclick="return confirm('Mark this sale as returned and restore stock?');">
+        <i class="fas fa-undo"></i> Mark as Returned
+      </button>
+    </div>
+  </form>
+  {% endif %}
   {% else %}
   <form action="/pharma/purchaseforminsert/" method="post" class="form-grid">
     {% csrf_token %}
@@ -58,7 +95,7 @@
       <select name="pname" id="productName" required>
         <option value="">-- Select Medicine --</option>
         {% for med in medicines %}
-        <option value="{{ med.mname }}" data-price="{{ med.price }}">{{ med.mname }}</option>
+        <option value="{{ med.mname }}" data-price="{{ med.price }}" data-rx="{{ med.prescription_required|yesno:'1,0' }}">{{ med.mname }}{% if med.prescription_required %} (Rx){% endif %}</option>
         {% endfor %}
       </select>
     </div>
@@ -71,6 +108,20 @@
         <label for="qty">Quantity</label>
         <input type="text" name="qty" id="qty" placeholder="Quantity" required />
       </div>
+    </div>
+    <div class="form-row-2">
+      <div class="field">
+        <label for="discount">Discount (৳)</label>
+        <input type="text" name="discount" id="discount" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="tax">Tax (৳)</label>
+        <input type="text" name="tax" id="tax" placeholder="0" />
+      </div>
+    </div>
+    <div class="field" id="rxField" style="display:none;">
+      <label for="prescription_ref">Prescription / Doctor Reference</label>
+      <input type="text" name="prescription_ref" id="prescription_ref" placeholder="Required for prescription-only medicines" />
     </div>
     <div class="form-row-2">
       <div class="field">
@@ -97,10 +148,17 @@
 
 {% block extra_scripts %}
 <script>
-  document.getElementById('productName').addEventListener('change', function () {
-    var opt = this.options[this.selectedIndex];
+  var productSelect = document.getElementById('productName');
+  var rxField = document.getElementById('rxField');
+
+  function syncRx() {
+    var opt = productSelect.options[productSelect.selectedIndex];
     var price = opt.getAttribute('data-price');
     document.getElementById('price').value = price || '';
-  });
+    rxField.style.display = opt.getAttribute('data-rx') === '1' ? 'block' : 'none';
+  }
+
+  productSelect.addEventListener('change', syncRx);
+  syncRx();
 </script>
 {% endblock %}

@@ -9,9 +9,12 @@
   <div class="table-toolbar">
     <div>
       <h2>All Staff</h2>
-      <span class="count">{{ emp|length }} record{{ emp|length|pluralize }}</span>
+      <span class="count">{{ emp.paginator.count }} record{{ emp.paginator.count|pluralize }}</span>
     </div>
-    <a href="{% url 'empform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Staff</a>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      {% include "partials/search_box.html" with q=q placeholder="Search staff..." %}
+      <a href="{% url 'empform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Staff</a>
+    </div>
   </div>
   <div class="data-table-scroll">
     <table class="data-table">
@@ -53,5 +56,6 @@
       </tbody>
     </table>
   </div>
+  {% include "partials/pagination.html" with page_obj=emp q=q %}
 </div>
 {% endblock %}

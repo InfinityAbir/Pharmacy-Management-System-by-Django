@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Invoice #{{ purchase.id }} - Maa Medicine Store</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f3f6f7;
+      margin: 0;
+      padding: 30px 16px;
+      color: #1e293b;
+    }
+    .receipt {
+      background: #fff;
+      border: 2px solid #0f172a;
+      border-radius: 10px;
+      padding: 30px;
+      width: 640px;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+    .brand { text-align: center; margin-bottom: 18px; }
+    .brand h1 { margin: 0; font-size: 26px; color: #0EA5A0; }
+    .brand p { margin: 4px 0 0; font-size: 13px; color: #555; }
+    h2 { text-align: center; font-size: 17px; margin: 16px 0; text-transform: uppercase; letter-spacing: 1px; }
+    .meta { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 16px; color: #444; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+    th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; }
+    th { background: #f3f6f7; }
+    .text-right { text-align: right; }
+    .totals td { border: none; padding: 4px 10px; }
+    .totals .label { text-align: right; color: #555; }
+    .totals .grand td { font-weight: bold; font-size: 16px; border-top: 2px solid #0f172a; }
+    .returned-stamp {
+      display: inline-block; border: 3px solid #dc2626; color: #dc2626; font-weight: bold;
+      padding: 6px 16px; border-radius: 8px; transform: rotate(-8deg); margin: 10px 0; font-size: 18px;
+    }
+    .signature { margin-top: 40px; text-align: right; padding-right: 40px; font-size: 13px; }
+    .footer { margin-top: 20px; font-size: 13px; text-align: center; color: #555; }
+    .print-btn {
+      display: block; margin: 20px auto 0; padding: 10px 24px; background: #0EA5A0; color: #fff;
+      border: none; border-radius: 8px; font-size: 14px; cursor: pointer;
+    }
+    @media print { .print-btn { display: none; } body { background: #fff; padding: 0; } .receipt { border: none; } }
+  </style>
+</head>
+<body>
+  <div class="receipt">
+    <div class="brand">
+      <h1>💊 Maa Medicine Store</h1>
+      <p>Sadullapur Bazaar, Gaibandha, Bangladesh · Phone: 01717452462</p>
+    </div>
+    <h2>Sales Invoice</h2>
+
+    <div class="meta">
+      <span>Invoice #: {{ purchase.id }}</span>
+      <span>Customer: {{ purchase.fname }} {{ purchase.lname }} ({{ purchase.phn_no }})</span>
+    </div>
+
+    {% if purchase.is_returned %}
+    <div style="text-align:center;">
+      <span class="returned-stamp">RETURNED</span>
+    </div>
+    {% endif %}
+
+    <table>
+      <thead>
+        <tr>
+          <th>Medicine</th>
+          <th class="text-right">Unit Price</th>
+          <th class="text-right">Qty</th>
+          <th class="text-right">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>{{ purchase.pname }}{% if purchase.prescription_ref %}<br><small>Rx Ref: {{ purchase.prescription_ref }}</small>{% endif %}</td>
+          <td class="text-right">৳{{ purchase.price }}</td>
+          <td class="text-right">{{ purchase.qty }}</td>
+          <td class="text-right">৳{% widthratio purchase.price 1 purchase.qty %}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="totals">
+      <tr><td class="label" style="width:80%;">Discount</td><td class="text-right">- ৳{{ purchase.discount }}</td></tr>
+      <tr><td class="label">Tax</td><td class="text-right">+ ৳{{ purchase.tax }}</td></tr>
+      <tr class="grand"><td class="label">Total</td><td class="text-right">৳{{ purchase.total }}</td></tr>
+    </table>
+
+    <div class="signature">___________________________<br>Authorized Signature</div>
+    <div class="footer">Thank you for purchasing with <b>Maa Medicine Store</b>.</div>
+
+    <button class="print-btn" onclick="window.print()">Print Invoice</button>
+  </div>
+</body>
+</html>

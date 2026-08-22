@@ -41,15 +41,51 @@ class Customer(models.Model):
 
 
 class Medicine(models.Model):
+    UNIT_CHOICES = (
+        ('tablet', 'Tablet'),
+        ('capsule', 'Capsule'),
+        ('bottle', 'Bottle'),
+        ('strip', 'Strip'),
+        ('box', 'Box'),
+        ('syrup', 'Syrup'),
+        ('injection', 'Injection'),
+        ('other', 'Other'),
+    )
+
     m_id = models.CharField(max_length=30, unique=True)
     mname = models.CharField(max_length=30)
     dname = models.CharField(max_length=30)
     desc = models.CharField(max_length=100)
     price = models.CharField(max_length=30)
     stock = models.IntegerField()
+    unit = models.CharField(max_length=20, choices=UNIT_CHOICES, default='tablet')
+    batch_no = models.CharField(max_length=50, blank=True)
+    expiry_date = models.DateField(null=True, blank=True)
+    prescription_required = models.BooleanField(default=False)
 
     def __str__(self):
         return self.mname
+
+
+class StockIn(models.Model):
+    """A restock event received from a dealer — increases Medicine.stock and
+    keeps a history of what was received, from whom, and at what batch/expiry."""
+    dname = models.CharField(max_length=30)
+    mname = models.CharField(max_length=30)
+    qty = models.IntegerField()
+    unit_cost = models.BigIntegerField(default=0)
+    batch_no = models.CharField(max_length=50, blank=True)
+    expiry_date = models.DateField(null=True, blank=True)
+    received_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='stock_ins'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.qty} x {self.mname} from {self.dname}"
 
 
 class Purchase(models.Model):
@@ -59,7 +95,13 @@ class Purchase(models.Model):
     phn_no = models.CharField(max_length=15)
     price = models.BigIntegerField()
     qty = models.BigIntegerField()
+    discount = models.BigIntegerField(default=0)
+    tax = models.BigIntegerField(default=0)
     total = models.BigIntegerField()
+    prescription_ref = models.CharField(max_length=50, blank=True)
+    is_returned = models.BooleanField(default=False)
+    return_reason = models.CharField(max_length=200, blank=True)
+    returned_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return self.pname

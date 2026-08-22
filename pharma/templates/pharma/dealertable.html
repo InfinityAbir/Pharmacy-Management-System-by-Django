@@ -9,11 +9,15 @@
   <div class="table-toolbar">
     <div>
       <h2>All Dealers</h2>
-      <span class="count">{{ dealer|length }} record{{ dealer|length|pluralize }}</span>
+      <span class="count">{{ dealer.paginator.count }} record{{ dealer.paginator.count|pluralize }}</span>
     </div>
-    {% if user.role == "admin" %}
-    <a href="{% url 'dealerform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Dealer</a>
-    {% endif %}
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      {% include "partials/search_box.html" with q=q placeholder="Search dealers..." %}
+      <a href="{% url 'dealertable_export' %}?q={{ q|urlencode }}" class="btn btn-default btn-sm"><i class="fas fa-file-csv"></i> Export</a>
+      {% if user.role == "admin" %}
+      <a href="{% url 'dealerform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Dealer</a>
+      {% endif %}
+    </div>
   </div>
   <div class="data-table-scroll">
     <table class="data-table">
@@ -42,10 +46,11 @@
           <td>{{ foo.email }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="5" class="empty-row">No dealers added yet.</td></tr>
+        <tr><td colspan="5" class="empty-row">No dealers found.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+  {% include "partials/pagination.html" with page_obj=dealer q=q %}
 </div>
 {% endblock %}
