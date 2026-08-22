@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Bulk Import Medicines - Maa Medicine Store{% endblock %}
+{% block page_title %}Bulk Import Medicines{% endblock %}
+{% block page_sub %}Download the template, fill it in, then upload it here{% endblock %}
+
+{% block content %}
+<div class="card card-pad reveal">
+  <div class="form-grid">
+    <div class="field">
+      <label>Step 1 — Download the template</label>
+      <div class="hint" style="margin-bottom: 10px;">
+        Columns: m_id, mname, dname, desc, price, stock, unit, batch_no, expiry_date, prescription_required.
+        <code>dname</code> must exactly match an existing dealer's name. <code>unit</code> must be one of:
+        tablet, capsule, bottle, strip, box, syrup, injection, other. <code>expiry_date</code> format: YYYY-MM-DD.
+        <code>prescription_required</code>: TRUE or FALSE.
+      </div>
+      <a href="{% url 'medimport_template' %}" class="btn btn-default"><i class="fas fa-file-download"></i> Download Template CSV</a>
+    </div>
+
+    <hr style="border: none; border-top: 1px solid var(--border); margin: 6px 0;">
+
+    <form method="post" enctype="multipart/form-data" class="form-grid">
+      {% csrf_token %}
+      <div class="field">
+        <label for="file">Step 2 — Upload your filled-in CSV</label>
+        <input type="file" name="file" id="file" accept=".csv" required />
+        <div class="hint">Existing medicine codes will be updated; new codes will be created.</div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-file-upload"></i> Import Medicines</button>
+        <a href="{% url 'medtable' %}" class="btn btn-default">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if ran %}
+<div class="card card-pad reveal" style="margin-top: 18px;">
+  <h2 style="margin-top:0;">Import Results</h2>
+  <p><span class="badge badge-success">{{ created }} created</span> &nbsp; <span class="badge badge-warning">{{ updated }} updated</span> &nbsp; <span class="badge badge-danger">{{ errors|length }} error{{ errors|length|pluralize }}</span></p>
+  {% if errors %}
+  <div class="data-table-scroll" style="margin-top: 14px;">
+    <table class="data-table">
+      <thead><tr><th>Issue</th></tr></thead>
+      <tbody>
+        {% for err in errors %}
+        <tr><td>{{ err }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

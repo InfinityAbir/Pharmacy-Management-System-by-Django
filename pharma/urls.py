@@ -21,6 +21,8 @@ urlpatterns = [
     path('medformdelete/<int:foo>/', views.medformdelete, name="medformdelete"),
     path('medtable/', views.medtable, name='medtable'),
     path('medtable/export/', views.medtable_export, name='medtable_export'),
+    path('medimport/', views.medimportform, name='medimportform'),
+    path('medimport/template/', views.medimport_template, name='medimport_template'),
 
     # ✅ Added this line:
     path('medformview2/', views.medformview2, name='medformview2'),

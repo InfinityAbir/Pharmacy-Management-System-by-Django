@@ -437,6 +437,102 @@ def medtable_export(request):
     )
 
 
+MEDICINE_IMPORT_HEADER = [
+    'm_id', 'mname', 'dname', 'desc', 'price', 'stock', 'unit', 'batch_no', 'expiry_date', 'prescription_required'
+]
+MEDICINE_IMPORT_UNITS = {choice[0] for choice in Medicine.UNIT_CHOICES}
+
+
+@staff_or_admin_required
+def medimport_template(request):
+    sample_rows = [
+        ['MED001', 'Napa 500mg', 'HealthPlus Distributors', 'Paracetamol tablet', '5', '100', 'tablet', 'B-2026-01', '2027-01-01', 'FALSE'],
+    ]
+    return _csv_response('medicine_import_template.csv', MEDICINE_IMPORT_HEADER, sample_rows)
+
+
+@staff_or_admin_required
+def medimportform(request):
+    if request.method == "POST":
+        upload = request.FILES.get('file')
+        if not upload:
+            messages.error(request, "❌ Please choose a CSV file to upload.")
+            return redirect('medimportform')
+
+        try:
+            decoded = upload.read().decode('utf-8-sig').splitlines()
+        except UnicodeDecodeError:
+            messages.error(request, "❌ Could not read that file — please upload a CSV file.")
+            return redirect('medimportform')
+
+        reader = csv.DictReader(decoded)
+        created, updated, errors = 0, 0, []
+
+        for i, row in enumerate(reader, start=2):  # row 1 is the header
+            m_id = (row.get('m_id') or '').strip()
+            mname = (row.get('mname') or '').strip()
+            dname = (row.get('dname') or '').strip()
+
+            if not m_id or not mname:
+                errors.append(f"Row {i}: m_id and mname are required.")
+                continue
+
+            if not Dealer.objects.filter(dname=dname).exists():
+                errors.append(f"Row {i}: dealer '{dname}' not found.")
+                continue
+
+            unit = (row.get('unit') or 'tablet').strip().lower() or 'tablet'
+            if unit not in MEDICINE_IMPORT_UNITS:
+                errors.append(f"Row {i}: unit '{unit}' is not valid.")
+                continue
+
+            try:
+                stock = int(row.get('stock') or 0)
+            except (ValueError, TypeError):
+                errors.append(f"Row {i}: stock must be a whole number.")
+                continue
+
+            expiry_date = (row.get('expiry_date') or '').strip() or None
+            prescription_required = (row.get('prescription_required') or '').strip().lower() in ('true', 'yes', '1')
+
+            try:
+                med, was_created = Medicine.objects.update_or_create(
+                    m_id=m_id,
+                    defaults={
+                        'mname': mname,
+                        'dname': dname,
+                        'desc': (row.get('desc') or '').strip(),
+                        'price': (row.get('price') or '').strip(),
+                        'stock': stock,
+                        'unit': unit,
+                        'batch_no': (row.get('batch_no') or '').strip(),
+                        'expiry_date': expiry_date,
+                        'prescription_required': prescription_required,
+                    }
+                )
+            except (IntegrityError, ValueError):
+                errors.append(f"Row {i}: could not save '{mname}' (duplicate or invalid data).")
+                continue
+
+            if was_created:
+                created += 1
+            else:
+                updated += 1
+
+        if created or updated:
+            AuditLog.log(
+                request.user, 'create', 'Medicine', '-',
+                f"Bulk imported medicines: {created} created, {updated} updated, {len(errors)} errors"
+            )
+            messages.success(request, f"✅ Import finished: {created} created, {updated} updated.")
+        if errors:
+            messages.warning(request, f"⚠️ {len(errors)} row(s) skipped — see details below.")
+
+        return render(request, 'pharma/medimport.html', {'errors': errors, 'created': created, 'updated': updated, 'ran': True})
+
+    return render(request, 'pharma/medimport.html')
+
+
 # ---------------- Stock In (restock from dealer) ----------------
 @staff_or_admin_required
 def stockinform(request):
