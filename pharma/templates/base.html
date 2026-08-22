@@ -122,6 +122,9 @@
           </div>
         </div>
         <div class="topbar-actions">
+          {% if user.is_authenticated and request.resolver_match.url_name != "purchaseform" %}
+          <a href="{% url 'purchaseform' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> New Sale</a>
+          {% endif %}
           <button class="icon-btn" data-theme-toggle aria-label="Toggle dark mode"><i class="fas fa-moon"></i></button>
         </div>
       </header>
