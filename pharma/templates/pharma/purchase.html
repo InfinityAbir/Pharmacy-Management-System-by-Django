@@ -41,7 +41,8 @@
     </div>
     <div class="field" id="rxField" style="{% if not purchase.prescription_ref %}display:none;{% endif %}">
       <label for="prescription_ref">Prescription / Doctor Reference</label>
-      <input type="text" name="prescription_ref" id="prescription_ref" value="{{ purchase.prescription_ref }}" placeholder="Required for prescription-only medicines" />
+      <input type="text" name="prescription_ref" id="prescription_ref" value="{{ purchase.prescription_ref }}" placeholder="e.g. Dr. Rahman — slip #4521" />
+      <div class="hint">This medicine requires a prescription. Note the doctor's name and/or slip number for your records.</div>
     </div>
     <div class="field">
       <label for="phn_no">Phone Number</label>
@@ -123,7 +124,8 @@
     </div>
     <div class="field" id="rxField" style="display:none;">
       <label for="prescription_ref">Prescription / Doctor Reference</label>
-      <input type="text" name="prescription_ref" id="prescription_ref" placeholder="Required for prescription-only medicines" />
+      <input type="text" name="prescription_ref" id="prescription_ref" placeholder="e.g. Dr. Rahman — slip #4521" />
+      <div class="hint">This medicine requires a prescription. Note the doctor's name and/or slip number for your records.</div>
     </div>
     <div class="field">
       <label for="phn_no">Phone Number</label>
