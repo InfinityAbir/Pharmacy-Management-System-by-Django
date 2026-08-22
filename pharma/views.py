@@ -20,6 +20,13 @@ EXPIRY_SOON_DAYS = 30
 PAGE_SIZE = 15
 
 
+def _to_int(value):
+    """Parse a whole-number amount from a form field that may contain a
+    decimal string (e.g. a medicine price stored as '3.00') — int() alone
+    rejects those with a ValueError, so go through float() first."""
+    return int(round(float(value)))
+
+
 def _paginate(request, queryset, per_page=PAGE_SIZE):
     paginator = Paginator(queryset, per_page)
     return paginator.get_page(request.GET.get('page'))
@@ -567,8 +574,8 @@ def stockininsert(request):
             return redirect('stockinform')
 
         try:
-            qty = int(request.POST.get('qty'))
-            unit_cost = int(request.POST.get('unit_cost') or 0)
+            qty = _to_int(request.POST.get('qty'))
+            unit_cost = _to_int(request.POST.get('unit_cost') or 0)
         except (ValueError, TypeError):
             messages.error(request, "❌ Quantity and unit cost must be whole numbers.")
             return redirect('stockinform')
@@ -644,10 +651,10 @@ def purchaseforminsert(request):
             return redirect('purchaseform')
 
         try:
-            qty = int(request.POST['qty'])
-            price = int(request.POST['price'])
-            discount = int(request.POST.get('discount') or 0)
-            tax = int(request.POST.get('tax') or 0)
+            qty = _to_int(request.POST['qty'])
+            price = _to_int(request.POST['price'])
+            discount = _to_int(request.POST.get('discount') or 0)
+            tax = _to_int(request.POST.get('tax') or 0)
         except (ValueError, TypeError):
             messages.error(request, "❌ Quantity, price, discount and tax must be whole numbers.")
             return redirect('purchaseform')
@@ -724,10 +731,10 @@ def purchaseformupdate(request, foo):
             return redirect('purchaseformview', foo=foo)
 
         try:
-            qty = int(request.POST['qty'])
-            price = int(request.POST['price'])
-            discount = int(request.POST.get('discount') or 0)
-            tax = int(request.POST.get('tax') or 0)
+            qty = _to_int(request.POST['qty'])
+            price = _to_int(request.POST['price'])
+            discount = _to_int(request.POST.get('discount') or 0)
+            tax = _to_int(request.POST.get('tax') or 0)
         except (ValueError, TypeError):
             messages.error(request, "❌ Quantity, price, discount and tax must be whole numbers.")
             return redirect('purchaseformview', foo=foo)
