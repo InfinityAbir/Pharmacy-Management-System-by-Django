@@ -4,7 +4,7 @@ A Django-based web application for managing a medicine store. This project helps
 
 ---
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_Site-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white)](https://maa-medicine-store.onrender.com/)
----
+
 ## Features
 
 - Add, update, and delete medicines
